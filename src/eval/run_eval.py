@@ -36,7 +36,7 @@ REPORT_PATH = Path(__file__).resolve().parent.parent.parent / "EVAL_REPORT.md"
 # than one full company at a time -- is what actually cuts wall-clock time
 # for the whole golden set, not just within one company. Kept modest (not
 # one worker per case) since each case can itself burst up to 8 requests;
-# retry logic in _llm_utils.py absorbs the added rate-limit risk.
+# retry logic in src/llm/client.py absorbs the added rate-limit risk.
 CASE_MAX_WORKERS = 3
 
 KNOWN_LIMITATIONS = """## Known limitations

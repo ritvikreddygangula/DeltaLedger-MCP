@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 from src.agents.aligner import SectionAlignment
 from src.agents.classifier import Finding
 from src.agents.verifier import (
@@ -9,6 +7,11 @@ from src.agents.verifier import (
     excerpts_verified,
     verify_findings_for_alignment,
 )
+from tests.llm_stubs import StubChatClient, StubChatClientNoOutput, StubChatClientRaises
+
+
+def _stub(data):
+    return StubChatClient(verifications=data)
 
 
 def _section(item_key: str, body_text: str = "some section text") -> dict:
@@ -35,45 +38,6 @@ def _matched_alignment(older_text="prefix old sentence suffix", newer_text="pref
         newer_section=_section("1A", newer_text),
         similarity=0.9,
     )
-
-
-class _StubResponses:
-    def __init__(self, verifications_data):
-        self._verifications_data = verifications_data
-        self.calls = []
-
-    def parse(self, *, model, input, text_format, reasoning=None):
-        self.calls.append({"model": model, "input": input, "reasoning": reasoning})
-        return SimpleNamespace(output_parsed=text_format(verifications=self._verifications_data))
-
-
-class _StubOpenAIClient:
-    def __init__(self, verifications_data):
-        self.responses = _StubResponses(verifications_data)
-
-
-class _StubResponsesNoOutput:
-    def __init__(self):
-        self.calls = []
-
-    def parse(self, **kwargs):
-        self.calls.append(kwargs)
-        return SimpleNamespace(output_parsed=None)
-
-
-class _StubOpenAIClientNoOutput:
-    def __init__(self):
-        self.responses = _StubResponsesNoOutput()
-
-
-class _StubResponsesRaises:
-    def parse(self, **kwargs):
-        raise ValueError("Invalid JSON: EOF while parsing a string")
-
-
-class _StubOpenAIClientRaises:
-    def __init__(self):
-        self.responses = _StubResponsesRaises()
 
 
 # --- Layer 1: excerpts_verified (no LLM involved) ---
@@ -135,15 +99,15 @@ def test_excerpt_present_but_body_text_missing_fails():
 
 
 def test_empty_findings_returns_empty_list_no_llm_call():
-    client = _StubOpenAIClient([])
+    client = _stub([])
     result = verify_findings_for_alignment([], _matched_alignment(), client=client)
     assert result == []
-    assert client.responses.calls == []
+    assert client.calls == []
 
 
 def test_single_finding_verified_in_one_call():
     finding = _finding()
-    client = _StubOpenAIClient(
+    client = _stub(
         [{"confidence": 0.85, "final_tier": "medium", "reasoning": "Reasonably supported."}]
     )
 
@@ -153,7 +117,7 @@ def test_single_finding_verified_in_one_call():
     assert result[0].excerpt_verified is True
     assert result[0].confidence == 0.85
     assert result[0].final_tier == "medium"
-    assert len(client.responses.calls) == 1
+    assert len(client.calls) == 1
 
 
 def test_multiple_findings_verified_in_a_single_batched_call():
@@ -161,7 +125,7 @@ def test_multiple_findings_verified_in_a_single_batched_call():
         _finding(category="new_litigation", tier="high"),
         _finding(category="accounting_policy_change", tier="low"),
     ]
-    client = _StubOpenAIClient(
+    client = _stub(
         [
             {"confidence": 0.9, "final_tier": "high", "reasoning": "First claim holds up."},
             {"confidence": 0.2, "final_tier": "low", "reasoning": "Second claim is weak."},
@@ -171,7 +135,7 @@ def test_multiple_findings_verified_in_a_single_batched_call():
     result = verify_findings_for_alignment(findings, _matched_alignment(), client=client)
 
     assert len(result) == 2
-    assert len(client.responses.calls) == 1  # one call for both, not two
+    assert len(client.calls) == 1  # one call for both, not two
     assert result[0].confidence == 0.9
     assert result[0].final_tier == "high"
     assert result[1].confidence == 0.2
@@ -182,7 +146,7 @@ def test_hallucinated_finding_hard_fails_without_entering_the_batch():
     good_finding = _finding(older_excerpt="old sentence", newer_excerpt="new sentence")
     bad_finding = _finding(older_excerpt="never actually said", newer_excerpt=None)
     alignment = _matched_alignment()
-    client = _StubOpenAIClient(
+    client = _stub(
         [{"confidence": 0.9, "final_tier": "high", "reasoning": "Holds up."}]
     )
 
@@ -195,7 +159,7 @@ def test_hallucinated_finding_hard_fails_without_entering_the_batch():
     assert by_excerpt["never actually said"].excerpt_verified is False
     assert by_excerpt["never actually said"].confidence == 0.0
     # Only the surviving finding was sent to the LLM -- one call, one claim.
-    assert len(client.responses.calls) == 1
+    assert len(client.calls) == 1
 
 
 def test_all_hallucinated_findings_make_zero_llm_calls():
@@ -209,20 +173,20 @@ def test_all_hallucinated_findings_make_zero_llm_calls():
         newer_section=None,
         similarity=None,
     )
-    client = _StubOpenAIClient([{"confidence": 0.9, "final_tier": "high", "reasoning": "n/a"}])
+    client = _stub([{"confidence": 0.9, "final_tier": "high", "reasoning": "n/a"}])
 
     result = verify_findings_for_alignment(findings, alignment, client=client)
 
     assert all(r.excerpt_verified is False for r in result)
     assert all(r.confidence == 0.0 for r in result)
-    assert client.responses.calls == []
+    assert client.calls == []
 
 
 def test_count_mismatch_degrades_all_needing_llm_to_fallback():
     findings = [_finding(tier="high"), _finding(tier="medium")]
     # Only one verification returned for two findings -- a malformed/
     # mismatched response, not a valid one to trust.
-    client = _StubOpenAIClient(
+    client = _stub(
         [{"confidence": 0.9, "final_tier": "high", "reasoning": "only one"}]
     )
 
@@ -235,7 +199,7 @@ def test_count_mismatch_degrades_all_needing_llm_to_fallback():
 
 def test_none_output_parsed_degrades_and_keeps_each_original_tier():
     findings = [_finding(tier="high"), _finding(tier="low")]
-    client = _StubOpenAIClientNoOutput()
+    client = StubChatClientNoOutput()
 
     result = verify_findings_for_alignment(findings, _matched_alignment(), client=client)
 
@@ -247,7 +211,7 @@ def test_none_output_parsed_degrades_and_keeps_each_original_tier():
 
 def test_parse_exception_degrades_instead_of_crashing():
     finding = _finding(tier="high")
-    client = _StubOpenAIClientRaises()
+    client = StubChatClientRaises()
 
     result = verify_findings_for_alignment([finding], _matched_alignment(), client=client)
 
@@ -257,15 +221,15 @@ def test_parse_exception_degrades_instead_of_crashing():
 
 
 def test_sends_correct_model_and_reasoning_effort():
-    client = _StubOpenAIClient(
+    client = _stub(
         [{"confidence": 0.5, "final_tier": "low", "reasoning": "r"}]
     )
 
     verify_findings_for_alignment([_finding()], _matched_alignment(), client=client)
 
-    call = client.responses.calls[0]
+    call = client.calls[0]
     assert call["model"] == DEFAULT_CHAT_MODEL
-    assert call["reasoning"] == {"effort": DEFAULT_REASONING_EFFORT}
+    assert call["reasoning_effort"] == DEFAULT_REASONING_EFFORT
 
 
 def test_batch_prompt_includes_every_claim():
@@ -274,7 +238,7 @@ def test_batch_prompt_includes_every_claim():
         _finding(category="accounting_policy_change", older_excerpt="another old sentence"),
     ]
     alignment = _matched_alignment(older_text="old sentence and another old sentence appear here")
-    client = _StubOpenAIClient(
+    client = _stub(
         [
             {"confidence": 0.5, "final_tier": "low", "reasoning": "r1"},
             {"confidence": 0.5, "final_tier": "low", "reasoning": "r2"},
@@ -283,7 +247,7 @@ def test_batch_prompt_includes_every_claim():
 
     verify_findings_for_alignment(findings, alignment, client=client)
 
-    user_prompt = client.responses.calls[0]["input"][1]["content"]
+    user_prompt = client.calls[0]["messages"][1]["content"]
     assert "CLAIM 1" in user_prompt
     assert "CLAIM 2" in user_prompt
     assert "new_litigation" in user_prompt
@@ -296,21 +260,35 @@ def test_verify_prompt_only_includes_changed_regions_for_matched_alignment():
     newer_text = f"{shared}\nnew specific detail\n{shared}"
     alignment = _matched_alignment(older_text=older_text, newer_text=newer_text)
     finding = _finding(older_excerpt="old specific detail", newer_excerpt="new specific detail")
-    client = _StubOpenAIClient([{"confidence": 0.9, "final_tier": "high", "reasoning": "r"}])
+    client = _stub([{"confidence": 0.9, "final_tier": "high", "reasoning": "r"}])
 
     verify_findings_for_alignment([finding], alignment, client=client)
 
-    user_prompt = client.responses.calls[0]["input"][1]["content"]
+    user_prompt = client.calls[0]["messages"][1]["content"]
     assert "old specific detail" in user_prompt
     assert "new specific detail" in user_prompt
     assert len(user_prompt) < len(older_text) + len(newer_text)
 
 
 def test_prompt_version_recorded_on_result():
-    client = _StubOpenAIClient(
+    client = _stub(
         [{"confidence": 0.5, "final_tier": "low", "reasoning": "r"}]
     )
 
     (result,) = verify_findings_for_alignment([_finding()], _matched_alignment(), client=client)
 
     assert result.verifier_prompt_version == PROMPT_VERSION
+
+
+def test_reports_usage_only_when_an_llm_call_is_made():
+    seen = []
+    client = _stub([{"confidence": 0.9, "final_tier": "high", "reasoning": "r"}])
+
+    verify_findings_for_alignment([_finding()], _matched_alignment(), client=client, on_usage=seen.append)
+    # Hallucinated excerpt: hard-failed by Layer 1, no LLM call, nothing billed.
+    verify_findings_for_alignment(
+        [_finding(older_excerpt="never said")], _matched_alignment(), client=client, on_usage=seen.append
+    )
+
+    assert [(u.stage, u.item_key, u.succeeded) for u in seen] == [("verify", "1A", True)]
+    assert len(client.calls) == 1

@@ -25,3 +25,14 @@ def pg_conn():
     init_db(conn)
     yield conn
     conn.close()
+
+
+@pytest.fixture(autouse=True)
+def _no_retry_backoff(monkeypatch):
+    """The chat client retries transient failures with exponential backoff.
+    Tests that exercise those paths shouldn't sleep for real."""
+    from tenacity import wait_none
+
+    from src.llm import client
+
+    monkeypatch.setattr(client._parse_with_retry.retry, "wait", wait_none())

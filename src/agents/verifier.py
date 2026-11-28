@@ -4,18 +4,16 @@ from dataclasses import dataclass
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
-from ..observability import get_logger, log_event
+from ..llm.client import UsageSink, get_client, structured_completion
 from . import classifier
-from ._llm_utils import call_responses_parse, log_usage
 from .aligner import SectionAlignment
 from .diffing import diff_sections
 from .classifier import Finding, MaterialityTier
 
-logger = get_logger(__name__)
-
-DEFAULT_CHAT_MODEL = "gpt-5.4-mini"
+DEFAULT_CHAT_MODEL = "openai/gpt-5.4-mini"  # OpenRouter model id
 DEFAULT_REASONING_EFFORT = "medium"
 PROMPT_VERSION = "v1"
+MAX_OUTPUT_TOKENS = 16_000  # reasoning tokens included
 
 
 @dataclass(frozen=True)
@@ -177,6 +175,7 @@ def verify_findings_for_alignment(
     reasoning_effort: str = DEFAULT_REASONING_EFFORT,
     classifier_model: str = classifier.DEFAULT_CHAT_MODEL,
     classifier_prompt_version: str = classifier.PROMPT_VERSION,
+    on_usage: UsageSink | None = None,
 ) -> list[VerifiedFinding]:
     """Verifies every finding for one alignment in a single LLM call, rather
     than one call per finding. A section's full text can run tens of
@@ -199,27 +198,20 @@ def verify_findings_for_alignment(
     if not needs_llm:
         return results
 
-    client = client or OpenAI()
-    item_key = needs_llm[0].item_key
-    try:
-        response = call_responses_parse(
-            client,
-            model=model,
-            input=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": _build_batch_user_prompt(needs_llm, alignment)},
-            ],
-            text_format=_BatchVerificationSchema,
-            reasoning={"effort": reasoning_effort},
-        )
-        parsed = response.output_parsed
-        log_usage(
-            logger, "openai_call", response,
-            stage="verify", model=model, item_key=item_key, claim_count=len(needs_llm),
-        )
-    except Exception:
-        parsed = None
-        log_event(logger, "openai_call_failed", stage="verify", model=model, item_key=item_key)
+    result = structured_completion(
+        client or get_client(),
+        model=model,
+        system=SYSTEM_PROMPT,
+        user=_build_batch_user_prompt(needs_llm, alignment),
+        schema=_BatchVerificationSchema,
+        reasoning_effort=reasoning_effort,
+        max_tokens=MAX_OUTPUT_TOKENS,
+        stage="verify",
+        item_key=needs_llm[0].item_key,
+    )
+    if on_usage is not None:
+        on_usage(result.usage)
+    parsed = result.parsed
 
     if parsed is None or len(parsed.verifications) != len(needs_llm):
         results.extend(
