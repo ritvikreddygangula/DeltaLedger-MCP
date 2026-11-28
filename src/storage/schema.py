@@ -64,6 +64,33 @@ CREATE TABLE IF NOT EXISTS llm_cache (
     created_at TIMESTAMPTZ NOT NULL
 );
 
+-- One row per chat-model call (classify / verify), with the exact cost
+-- OpenRouter reported. Failed calls are recorded too (succeeded = false),
+-- with NULL tokens/cost when no response came back. cost_usd is NUMERIC so
+-- summing many sub-cent amounts doesn't drift the way floats do.
+CREATE TABLE IF NOT EXISTS llm_calls (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    run_label TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    item_key TEXT,
+    model TEXT NOT NULL,
+    provider TEXT,
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    reasoning_tokens INTEGER,
+    cached_tokens INTEGER,
+    cost_usd NUMERIC(14, 8),
+    latency_ms DOUBLE PRECISION NOT NULL,
+    succeeded BOOLEAN NOT NULL,
+    error TEXT,
+    generation_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_llm_calls_run_id ON llm_calls(run_id);
+CREATE INDEX IF NOT EXISTS idx_llm_calls_created_at ON llm_calls(created_at);
+
 -- Supabase automatically serves every table in the public schema over its
 -- PostgREST API to anyone holding the project's (public) anon key. RLS with
 -- no policies denies that path entirely. Our own code connects as the
@@ -72,4 +99,5 @@ ALTER TABLE filings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE findings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE llm_cache ENABLE ROW LEVEL SECURITY;
+ALTER TABLE llm_calls ENABLE ROW LEVEL SECURITY;
 """

@@ -1,5 +1,5 @@
-"""Runs the real pipeline against the golden set -- makes real, billed OpenAI
-calls. Excluded from the default `uv run pytest` via the `eval` marker (see
+"""Runs the real pipeline against the golden set -- makes real, billed
+OpenRouter and OpenAI calls. Excluded from the default `uv run pytest` via the `eval` marker (see
 pyproject.toml); run explicitly with `uv run pytest -m eval`.
 
 Thresholds are deliberately lenient: the golden set is small (6 pairs, 24
@@ -24,7 +24,7 @@ FAITHFULNESS_FLOOR = 0.4
 
 @pytest.mark.eval
 def test_golden_set_eval_meets_threshold():
-    report, _case_scores, ragas_report, _baseline_reports = run_eval()
+    report, _case_scores, ragas_report, _baseline_reports, _case_costs = run_eval()
 
     print(
         f"\nPrecision: {report.precision:.0%}  Recall: {report.recall:.0%}  "

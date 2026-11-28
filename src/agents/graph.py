@@ -1,12 +1,14 @@
 import dataclasses
 import json
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from typing import Callable
 
 import psycopg
 from langgraph.graph import END, START, StateGraph
 
 from ..embeddings.openai_client import get_embeddings
+from ..llm.client import UsageSink
 from ..observability import get_logger, log_event, timed
 from ..storage import llm_cache
 from . import classifier, verifier
@@ -22,7 +24,7 @@ ClassifyFn = Callable[[SectionAlignment], list[Finding]]
 VerifyFn = Callable[[list[Finding], SectionAlignment], list[VerifiedFinding]]
 
 # classify_fn/verify_fn calls are independent per item (no shared state, each
-# creates its own OpenAI client internally) -- run them concurrently rather
+# creates its own chat client internally) -- run them concurrently rather
 # than waiting for each network round trip before starting the next one.
 MAX_WORKERS = 8
 
@@ -194,11 +196,20 @@ def _cached_verify(verify_fn: VerifyFn, conn: psycopg.Connection) -> VerifyFn:
 
 def build_graph(
     embed_fn: EmbedFn = get_embeddings,
-    classify_fn: ClassifyFn = classify_alignment,
-    verify_fn: VerifyFn = verify_findings_for_alignment,
+    classify_fn: ClassifyFn | None = None,
+    verify_fn: VerifyFn | None = None,
     threshold: float = DEFAULT_MATCH_THRESHOLD,
     cache_conn: psycopg.Connection | None = None,
+    on_usage: UsageSink | None = None,
 ):
+    """on_usage receives one LLMUsage record per real chat call made by
+    the default classify/verify stages (cache hits make no call, so they
+    produce no record). It is ignored when a custom classify_fn/verify_fn
+    is passed, since those decide for themselves what to call."""
+    if classify_fn is None:
+        classify_fn = partial(classify_alignment, on_usage=on_usage)
+    if verify_fn is None:
+        verify_fn = partial(verify_findings_for_alignment, on_usage=on_usage)
     if cache_conn is not None:
         classify_fn = _cached_classify(classify_fn, cache_conn)
         verify_fn = _cached_verify(verify_fn, cache_conn)

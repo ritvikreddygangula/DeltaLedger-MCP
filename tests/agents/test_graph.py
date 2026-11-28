@@ -504,3 +504,43 @@ def test_cache_hit_and_miss_are_logged(caplog):
 
     events = [r.fields["event"] for r in caplog.records if hasattr(r, "fields")]
     assert "llm_cache_hit" in events
+
+
+def test_on_usage_receives_every_real_classify_and_verify_call(monkeypatch):
+    # The default stages, not fakes, with only the network client stubbed:
+    # proves build_graph threads on_usage into both real stage functions.
+    from types import SimpleNamespace
+
+    import src.agents.classifier as classifier_module
+    import src.agents.verifier as verifier_module
+    from src.llm.ledger import CostLedger
+
+    def parse(**kwargs):
+        schema = kwargs["response_format"]
+        if "findings" in schema.model_fields:
+            parsed = schema(findings=[{
+                "category": "substantive_change", "tier": "high", "reasoning": "r",
+                "older_excerpt": "old risk", "newer_excerpt": "new risk",
+            }])
+        else:
+            parsed = schema(verifications=[{"confidence": 0.9, "final_tier": "high", "reasoning": "ok"}])
+        return SimpleNamespace(
+            id="gen", provider="OpenAI",
+            choices=[SimpleNamespace(message=SimpleNamespace(parsed=parsed))],
+            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, cost=0.002),
+        )
+
+    stub = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
+    monkeypatch.setattr(classifier_module, "get_client", lambda: stub)
+    monkeypatch.setattr(verifier_module, "get_client", lambda: stub)
+    ledger = CostLedger()
+
+    graph = build_graph(embed_fn=lambda texts: [[1.0, 0.0] for _ in texts], on_usage=ledger)
+    result = graph.invoke({
+        "older_sections": [_section("1A", "old risk")],
+        "newer_sections": [_section("1A", "new risk")],
+    })
+
+    assert len(result["verified_findings"]) == 1
+    assert [r.stage for r in ledger.records] == ["classify", "verify"]
+    assert ledger.totals().cost_usd == 0.004

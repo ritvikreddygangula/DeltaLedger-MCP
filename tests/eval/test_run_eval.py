@@ -75,3 +75,25 @@ def test_report_includes_baseline_comparison_section():
     assert "| Pipeline | 80% | 75% |" in text
     assert "| always_flag | 30% | 100% |" in text
     assert "| diff_size | 50% | 60% |" in text
+
+
+def test_report_includes_cost_section_when_costs_given():
+    from src.llm.ledger import CostSummary
+
+    case_scores = [(_case(), [SectionScore("1A", "tp", 0.9)])]
+    ragas_report = RagasReport(faithfulness=0.8, answer_correctness=0.6, n_samples=1)
+    cost = CostSummary(calls=4, failed_calls=0, unpriced_calls=0, input_tokens=40_000,
+                       output_tokens=3_000, reasoning_tokens=1_000, cost_usd=0.0425)
+
+    text = format_report(_report(), case_scores, ragas_report, {}, [(_case(), cost)])
+
+    assert "## Cost" in text
+    assert "| TEST | 4 | 40,000 | 3,000 | $0.0425 |" in text
+    assert "Average per filing pair: $0.0425" in text
+
+
+def test_report_omits_cost_section_without_costs():
+    case_scores = [(_case(), [])]
+    ragas_report = RagasReport(faithfulness=None, answer_correctness=None, n_samples=0)
+
+    assert "## Cost" not in format_report(_report(), case_scores, ragas_report, {})

@@ -1,7 +1,8 @@
 """Manual end-to-end verification -- NOT run in CI (needs data already
-ingested via scripts/ingest_ticker.py into the Postgres at DATABASE_URL, and a real
-OPENAI_API_KEY -- this makes real, billed OpenAI chat calls for both
-classification and verification). Runs the full align+classify+verify
+ingested via scripts/ingest_ticker.py into the Postgres at DATABASE_URL, a
+real OPENROUTER_API_KEY for the billed classify and verify chat calls, and
+OPENAI_API_KEY for embeddings). Every chat call's tokens and exact cost go
+to the llm_calls table under a fresh run id; see scripts/cost_report.py. Runs the full align+classify+verify
 LangGraph pipeline, prints the alignment report plus every finding's
 classification AND verification result, then persists everything to the
 `findings` table -- this is the first script in the project that writes its
@@ -11,10 +12,12 @@ Usage: uv run python -m scripts.run_pipeline AAPL
 """
 
 import sys
+import uuid
 
 from dotenv import load_dotenv
 
 from src.agents.graph import build_graph
+from src.llm.ledger import CostLedger, format_summary
 from src.storage.db import (
     get_connection,
     get_filing_sections,
@@ -22,6 +25,7 @@ from src.storage.db import (
     init_db,
     insert_findings,
 )
+from src.storage.llm_ledger import make_postgres_sink
 
 
 def main(ticker: str) -> None:
@@ -40,7 +44,9 @@ def main(ticker: str) -> None:
     older_sections = get_filing_sections(conn, older["id"])
     newer_sections = get_filing_sections(conn, newer["id"])
 
-    graph = build_graph(cache_conn=conn)
+    run_id = uuid.uuid4().hex
+    ledger = CostLedger(persist=make_postgres_sink(conn, run_id=run_id, run_label=ticker.upper()))
+    graph = build_graph(cache_conn=conn, on_usage=ledger)
     result = graph.invoke(
         {"older_sections": older_sections, "newer_sections": newer_sections}
     )
@@ -93,6 +99,8 @@ def main(ticker: str) -> None:
         f"\nPersisted {len(verified_findings)} finding(s) to Postgres "
         f"({unverified} failed excerpt verification)."
     )
+    print(f"\nLLM cost for run {run_id} (cache hits are free and not listed):")
+    print(format_summary(ledger))
 
 
 if __name__ == "__main__":
