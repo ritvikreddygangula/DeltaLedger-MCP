@@ -350,3 +350,30 @@ The `"medium"` row above also happens to be this project's first real post-diffi
 **Current sub-step:** none. Part 10 is complete and live on Supabase + Render + Vercel.
 
 **Open decisions / blockers:** RAG (chunking, pgvector, hybrid search, cited Q&A, retrieval eval) is deliberately not part of this Part. It will be designed separately on its own branch.
+
+
+## Part 11 — OpenRouter Provider Layer + LLM Cost Ledger (branch `openrouter-cost-ledger`)
+
+**Why:** analyzing 12 companies had cost more than $10, with no record of where it went: token counts were logged to stdout and never kept. Before making anything cheaper (filtering out trivial diffs, trying cheaper models, a cascade), the cost has to be measurable per stage and per section. OpenRouter also opens up other vendors' models behind one OpenAI-compatible API, which the model comparison in a later Part needs.
+
+**What changed:**
+- **`src/llm/client.py`, one provider layer.** It is the only place a chat model is called. It uses `chat.completions.parse` with the existing Pydantic schemas as `response_format`, which replaces OpenAI's Responses API (`src/agents/_llm_utils.py` is deleted). Default model: `openai/gpt-5.4-mini`, the same model as before, so this Part changes cost visibility, not answer quality.
+  - **`max_tokens` is always set** (16k, reasoning included). Found empirically: without it, OpenRouter reserves credit for the model's whole 65k output window and returns 402 on a low balance, even for a 50-token answer.
+  - **`provider.require_parameters: true`**, so a request is never routed to a provider that would silently ignore the JSON schema.
+  - **Smarter retries.** It retries 429, 5xx and malformed or truncated output, and fails fast on other 4xx (bad request, bad key, out of credits, unknown model). Retrying those can only fail again.
+  - **It never raises.** A failure degrades to "no findings / no verification" as before, but now it always produces a usage record, so failures show up in the ledger instead of disappearing.
+- **`llm_calls` table, the cost ledger** (RLS enabled). One row per call: run id and label, stage, section, model, the provider that actually served it, input/output/reasoning/cached tokens, `cost_usd` as `NUMERIC` (exact, as reported by OpenRouter, not computed from a price table), latency, success/error and generation id. `CostLedger` collects a run's records thread-safely, since the graph fans calls out over a thread pool. `build_graph(on_usage=...)` threads it into both stages.
+- **Visible everywhere.** `run_pipeline` records each run and prints its cost. `scripts/cost_report.py` lists runs, or breaks one run down by stage and section. `EVAL_REPORT.md` gains a Cost section (per case, total, average per filing pair). That column will be compared across models later.
+
+**Verified against the real API, not just mocks:**
+- A real OpenRouter call through the new layer: NKE Item 3 (golden set: unchanged boilerplate) was classified correctly as no finding, for $0.000591 (650 input / 23 output tokens, served by OpenAI). It was recorded in Postgres and rendered by `cost_report`.
+- The same call with a 16k cap on a near-empty balance returned 402, was attempted exactly once, and was recorded as a failed, unpriced call.
+
+**A correction to an earlier guess.** The verifier was suspected of resending whole sections. For matched sections it doesn't: it already sends only the changed regions. Whole sections are sent only for sections that are new or removed in the newer filing. The ledger is now the way to find the real cost drivers.
+
+- [x] Provider layer on OpenRouter (structured output, token cap, routing, retry policy)
+- [x] `llm_calls` ledger + `CostLedger` + `build_graph(on_usage=...)`
+- [x] `run_pipeline` cost summary, `scripts/cost_report.py`, eval report Cost section
+- [ ] Manual: add OpenRouter credits, re-run the eval, commit the new `EVAL_REPORT.md` (your action)
+
+**Next:** use the ledger's numbers to drive the cost cuts (a code-only filter for date/number-only diffs; trimming what the verifier sees), then compare models on the golden set: precision, recall and $ per filing pair.

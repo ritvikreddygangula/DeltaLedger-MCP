@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 from ..llm.client import UsageSink, get_client, structured_completion
 from . import classifier
 from .aligner import SectionAlignment
-from .diffing import diff_sections
 from .classifier import Finding, MaterialityTier
+from .diffing import diff_sections
 
 DEFAULT_CHAT_MODEL = "openai/gpt-5.4-mini"  # OpenRouter model id
 DEFAULT_REASONING_EFFORT = "medium"

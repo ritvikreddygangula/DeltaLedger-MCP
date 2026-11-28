@@ -95,7 +95,7 @@ BASELINES = {
 
 def run_baseline_eval(golden_set_dir: Path = GOLDEN_SET_DIR) -> dict[str, EvalReport]:
     """Scores the mechanical, no-LLM baselines against the real golden set.
-    Makes zero OpenAI calls -- unlike run_eval() below, safe to run in the
+    Makes zero LLM calls -- unlike run_eval() below, safe to run in the
     default `uv run pytest` job on every push, not just manually. See
     docs/BASELINE_EVAL_SPEC.md.
     """

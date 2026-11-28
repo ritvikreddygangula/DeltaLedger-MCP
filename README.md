@@ -29,7 +29,7 @@ No setup needed to see it in action:
 | `get_materiality_report(ticker)` | Returns a ticker's two most recent 10-K filings plus every finding: category, materiality tier, reasoning, confidence, and source excerpts. |
 | `get_finding_citation(finding_id)` | Returns a single finding's full detail (source citation, confidence, reasoning) by its id. |
 
-**Coverage is a curated set of about 10 companies, not a live "type any ticker" search.** Analyzing a new company makes real, billed OpenAI API calls, so the set only grows through a manual step, never from a public request. Scaling coverage toward hundreds of companies while keeping per-company LLM cost minimal is an ongoing area of exploration, not a solved problem yet, candidates include pushing the diffing/caching approach further and running ingestion as a slow, cost-capped background process rather than an interactive one.
+**Coverage is a curated set of about 10 companies, not a live "type any ticker" search.** Analyzing a new company makes real, billed LLM calls, so the set only grows through a manual step, never from a public request. Scaling coverage toward hundreds of companies while keeping per-company LLM cost minimal is an ongoing area of exploration, not a solved problem yet, candidates include pushing the diffing/caching approach further and running ingestion as a slow, cost-capped background process rather than an interactive one.
 
 The API runs on Render's free tier, which sleeps after 15 idle minutes, so the first request after a quiet spell can take up to a minute to wake it.
 
@@ -37,7 +37,7 @@ The API runs on Render's free tier, which sleeps after 15 idle minutes, so the f
 
 ```
 SEC EDGAR ──> ingest_ticker ──> run_pipeline (align → classify → verify) ──┐
-              (local CLI)         (local CLI, OpenAI)                       │ writes
+              (local CLI)         (local CLI, OpenRouter + OpenAI embeds)   │ writes
                                                                             ▼
                                                      Supabase Postgres (one database)
                                                                             │ reads
@@ -47,14 +47,16 @@ SEC EDGAR ──> ingest_ticker ──> run_pipeline (align → classify → ver
                        Vercel static frontend, MCP clients (Claude Code, ...)
 ```
 
-- **One database, no sync step.** The pipeline writes filings, sections, findings, and its LLM cache to Postgres. The API reads the same tables. Findings are append-only (every pipeline run is kept as an audit trail), and the API serves the latest run.
+- **One database, no sync step.** The pipeline writes filings, sections, findings, its LLM cache, and a per-call cost ledger to Postgres. The API reads the same tables. Findings are append-only (every pipeline run is kept as an audit trail), and the API serves the latest run.
 - **Read-only serving.** Public requests never trigger ingestion or LLM calls. Coverage only grows through the CLI scripts.
 - **Locked down by default.** Supabase exposes every `public` table over its auto-generated REST API to anyone holding the project's anon key, so every table has row-level security enabled with no policies. The server connects as the table owner and bypasses RLS.
+- **Model access through OpenRouter.** Classify and verify go through one provider layer (`src/llm/client.py`) on OpenRouter's OpenAI-compatible API, so trying another vendor's model is a model-id change, not a new SDK. Embeddings stay on OpenAI directly (`text-embedding-3-small`), since they cost a fraction of a cent per filing.
+- **Cost is measured, not estimated.** Every chat call's tokens (including reasoning tokens) and the exact dollar cost OpenRouter reports go into an `llm_calls` table, tagged by run, stage and section. Failed calls are recorded too. `scripts/cost_report.py` shows where the money went, and the eval report has a cost-per-filing-pair column.
 - **Why this stack.** It previously ran on AWS (Lambda + API Gateway via SAM, S3 + CloudFront, plus an S3 export step between the pipeline and the API). That was a lot of infrastructure for a read-only API over a few hundred rows. Supabase + Render + Vercel replaced it with three free-tier services and one source of truth. It also puts the data in Postgres, where pgvector is one `CREATE EXTENSION` away.
 
 ## Observability & CI
 
-Every layer (pipeline stages, OpenAI calls, REST requests, MCP tool calls) logs structured JSON to stdout, visible and searchable in Render's log stream: per-stage latency, cache hit/miss counts, and real token usage per OpenAI call. CI runs the full test suite, including integration tests against a real Postgres service container, plus dependency vulnerability scanning (`pip-audit`) and committed-secret scanning (`gitleaks`) on every push and pull request. A daily scheduled workflow pings `/api/health` (a real `SELECT 1`) so the free-tier database never pauses for inactivity.
+Every layer (pipeline stages, LLM calls, REST requests, MCP tool calls) logs structured JSON to stdout, visible and searchable in Render's log stream: per-stage latency, cache hit/miss counts, and real token usage and cost per LLM call. CI runs the full test suite, including integration tests against a real Postgres service container, plus dependency vulnerability scanning (`pip-audit`) and committed-secret scanning (`gitleaks`) on every push and pull request. A daily scheduled workflow pings `/api/health` (a real `SELECT 1`) so the free-tier database never pauses for inactivity.
 
 ## Running it yourself
 
@@ -65,7 +67,8 @@ cp .env.example .env
 
 Fill in your own `.env`:
 
-- `OPENAI_API_KEY`: yours. Every analysis run below bills to it.
+- `OPENROUTER_API_KEY`: yours ([openrouter.ai/keys](https://openrouter.ai/keys)). The classify and verify calls in every analysis run bill to it.
+- `OPENAI_API_KEY`: yours. Only used for embeddings, a fraction of a cent per company.
 - `EDGAR_USER_AGENT`: SEC EDGAR requires an identifying string on every request, e.g. `"Your Name your@email.com"`.
 - `DATABASE_URL`: any Postgres. A free Supabase project works (use its **Session pooler** connection string), or a local one:
   ```bash
@@ -78,7 +81,8 @@ Add a company:
 
 ```bash
 uv run python -m scripts.ingest_ticker AAPL   # pulls the last 2 10-Ks from SEC EDGAR, free
-uv run python -m scripts.run_pipeline AAPL    # runs the analysis, real OpenAI calls, a few cents
+uv run python -m scripts.run_pipeline AAPL    # runs the analysis, real billed LLM calls; prints its cost
+uv run python -m scripts.cost_report          # recent runs and their cost; pass a run id for a per-section breakdown
 ```
 
 Serve it locally (REST at `http://localhost:8000/api/...`, MCP at `http://localhost:8000/mcp`):

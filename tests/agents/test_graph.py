@@ -10,14 +10,14 @@ def _section(item_key: str, body_text: str = "") -> dict:
 def _no_op_classify(alignment):
     """Fake classify_fn for tests that only care about earlier steps --
     must be passed explicitly everywhere, since build_graph's real default
-    would otherwise make a live OpenAI call the moment classify runs."""
+    would otherwise make a live LLM call the moment classify runs."""
     return []
 
 
 def _no_op_verify(findings, alignment):
     """Fake verify_fn (batched signature), same reasoning as
     _no_op_classify -- must be passed explicitly everywhere, since
-    build_graph's real default would otherwise make a live OpenAI call the
+    build_graph's real default would otherwise make a live LLM call the
     moment verify runs."""
     return [
         VerifiedFinding(

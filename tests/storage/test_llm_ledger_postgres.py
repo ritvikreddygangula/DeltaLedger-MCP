@@ -7,11 +7,11 @@ from src.storage.llm_ledger import make_postgres_sink, run_summaries, stage_cost
 
 
 def _usage(stage="classify", cost=0.01, succeeded=True, **overrides) -> LLMUsage:
-    data = dict(
-        stage=stage, item_key="1A", model="openai/gpt-5.4-mini", provider="OpenAI",
-        input_tokens=1000, output_tokens=200, reasoning_tokens=50, cached_tokens=0,
-        cost_usd=cost, latency_ms=900.0, succeeded=succeeded, generation_id="gen-1",
-    )
+    data = {
+        "stage": stage, "item_key": "1A", "model": "openai/gpt-5.4-mini", "provider": "OpenAI",
+        "input_tokens": 1000, "output_tokens": 200, "reasoning_tokens": 50, "cached_tokens": 0,
+        "cost_usd": cost, "latency_ms": 900.0, "succeeded": succeeded, "generation_id": "gen-1",
+    }
     data.update(overrides)
     return LLMUsage(**data)
 

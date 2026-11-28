@@ -64,16 +64,16 @@ def _client(*outcomes):
 
 
 def _call(client, **overrides):
-    kwargs = dict(
-        model="openai/gpt-5.4-mini",
-        system="sys",
-        user="usr",
-        schema=_Answer,
-        reasoning_effort="low",
-        max_tokens=1000,
-        stage="classify",
-        item_key="1A",
-    )
+    kwargs = {
+        "model": "openai/gpt-5.4-mini",
+        "system": "sys",
+        "user": "usr",
+        "schema": _Answer,
+        "reasoning_effort": "low",
+        "max_tokens": 1000,
+        "stage": "classify",
+        "item_key": "1A",
+    }
     kwargs.update(overrides)
     return structured_completion(client, **kwargs)
 

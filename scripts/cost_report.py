@@ -7,7 +7,7 @@ Usage:
 """
 
 import sys
-from datetime import timezone
+from datetime import UTC
 
 from dotenv import load_dotenv
 
@@ -21,7 +21,7 @@ def format_runs(rows: list[dict]) -> str:
     lines = [f"{'started (UTC)':<17} {'label':<8} {'calls':>5} {'failed':>6} {'cost':>9}  run_id"]
     for r in rows:
         lines.append(
-            f"{r['started_at'].astimezone(timezone.utc):%Y-%m-%d %H:%M} {r['run_label']:<8} {r['calls']:>5} "
+            f"{r['started_at'].astimezone(UTC):%Y-%m-%d %H:%M} {r['run_label']:<8} {r['calls']:>5} "
             f"{r['failed_calls']:>6} ${r['cost_usd']:>8.4f}  {r['run_id']}"
         )
     total = sum(r["cost_usd"] for r in rows)

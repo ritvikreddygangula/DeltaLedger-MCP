@@ -8,7 +8,7 @@ tag for it, usually the ticker.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import psycopg
 
@@ -30,7 +30,7 @@ def make_postgres_sink(conn: psycopg.Connection, run_id: str, run_label: str) ->
                 run_id, run_label, usage.stage, usage.item_key, usage.model, usage.provider,
                 usage.input_tokens, usage.output_tokens, usage.reasoning_tokens,
                 usage.cached_tokens, usage.cost_usd, usage.latency_ms, usage.succeeded,
-                usage.error, usage.generation_id, datetime.now(timezone.utc),
+                usage.error, usage.generation_id, datetime.now(UTC),
             ),
         )
         conn.commit()

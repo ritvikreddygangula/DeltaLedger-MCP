@@ -1,6 +1,7 @@
 """Runs the real pipeline against the golden set -- makes real, billed
-OpenRouter and OpenAI calls. Excluded from the default `uv run pytest` via the `eval` marker (see
-pyproject.toml); run explicitly with `uv run pytest -m eval`.
+OpenRouter and OpenAI calls. Excluded from the default `uv run pytest` via
+the `eval` marker (see pyproject.toml); run explicitly with
+`uv run pytest -m eval`.
 
 Thresholds are deliberately lenient: the golden set is small (6 pairs, 24
 section-level judgments per PROGRESS.md/EVAL_REPORT.md), and LLM output has

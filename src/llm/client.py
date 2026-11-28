@@ -16,8 +16,9 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, Generic, TypeVar
+from typing import Any
 
 import openai
 from openai import OpenAI
@@ -29,8 +30,6 @@ from ..observability import get_logger, log_event
 logger = get_logger(__name__)
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-
-T = TypeVar("T", bound=BaseModel)
 
 
 @dataclass(frozen=True)
@@ -58,7 +57,7 @@ UsageSink = Callable[[LLMUsage], None]
 
 
 @dataclass(frozen=True)
-class StructuredResult(Generic[T]):
+class StructuredResult[T: BaseModel]:
     parsed: T | None
     usage: LLMUsage
 
@@ -107,7 +106,7 @@ def _describe(exc: BaseException) -> str:
     return type(exc).__name__
 
 
-def structured_completion(
+def structured_completion[T: BaseModel](
     client: OpenAI,
     *,
     model: str,
