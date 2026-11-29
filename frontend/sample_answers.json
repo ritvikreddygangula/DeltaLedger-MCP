@@ -1,0 +1,166 @@
+{
+  "generated_at": "2026-11-29T16:52:09+00:00",
+  "cost_usd": 0.02751,
+  "answers": [
+    {
+      "question": "Is Nike worried about tariffs?",
+      "ticker": "NKE",
+      "answer": "Nike says it is “navigating through several external factors” including “new tariffs,” and that “As a result of the new tariffs, we expect to incur a material gross incremental increase to Cost of sales.” [1] It also says it will “continue to monitor changes to the import and export policies of the U.S. and other countries.” [1] [2]",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "We are navigating through several external factors that create uncertainty and volatility in the operating environment including, but not limited to, geopolitical dynamics, tax regulation, fluctuating foreign exchange rates and new tariffs.",
+          "chunk_id": 1593,
+          "ticker": "NKE",
+          "filing_date": "2025-07-17",
+          "item_key": "7",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320187/000032018725000047/nke-20250531.htm"
+        },
+        {
+          "n": 2,
+          "quote": "As a result of the new tariffs, we expect to incur a material gross incremental increase to Cost of sales.",
+          "chunk_id": 1593,
+          "ticker": "NKE",
+          "filing_date": "2025-07-17",
+          "item_key": "7",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320187/000032018725000047/nke-20250531.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "Where does Johnson & Johnson's talc litigation stand?",
+      "ticker": "JNJ",
+      "answer": "[1] [2] Its earlier effort to channel the claims through LTL’s Chapter 11 case failed: the bankruptcy was dismissed in April 2023, which lifted the stay and returned the litigation to the tort system. [2] The company says it still believes it has strong grounds to contest appealed verdicts and is pursuing multiple pathways to reach a comprehensive resolution. [1] [2]",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "A significant number of personal injury claims alleging that talc causes cancer have been asserted against the Company and its affiliates arising out of the use of body powders containing talc, primarily JOHNSON'S Baby Powder.",
+          "chunk_id": 2229,
+          "ticker": "JNJ",
+          "filing_date": "2026-02-11",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000016/jnj-20251228.htm"
+        },
+        {
+          "n": 2,
+          "quote": "Debtor filed voluntary petitions for Bankruptcy pursuant to Chapter 11 of the Bankruptcy Code in October 2021 and again in April 2023; both petitions were dismissed.",
+          "chunk_id": 2230,
+          "ticker": "JNJ",
+          "filing_date": "2026-02-11",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000016/jnj-20251228.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "What is the Justice Department's case against Live Nation about?",
+      "ticker": "LYV",
+      "answer": "[1] It seeks remedies including divestiture of Ticketmaster, cancellation of certain ticketing contracts, and an order barring anticompetitive practices. [1]",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "In May 2024, the United States Department of Justice, Antitrust Division, together with the attorneys general of twenty-nine states plus the District of Columbia, filed a civil antitrust complaint (the \"Complaint\") against Live Nation Entertainment, Inc. and Ticketmaster in the United States District Court for the Southern District of New York alleging violations of various federal and state laws pertaining to antitrust, competition, unlawful or unfair business practices, restraint of trade, and other causes of action.",
+          "chunk_id": 467,
+          "ticker": "LYV",
+          "filing_date": "2025-02-21",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1335258/000133525825000028/lyv-20241231.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "How much is Microsoft spending on datacenters for AI?",
+      "ticker": "MSFT",
+      "answer": "The filings don't clearly answer this.",
+      "citations": [],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "How do currency swings affect Coca-Cola's results?",
+      "ticker": "KO",
+      "answer": "The filings don't clearly answer this.",
+      "citations": [],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "What did Home Depot get from buying SRS?",
+      "ticker": "HD",
+      "answer": "SRS also sold roofing and complementary building products, landscape products, and pool products to professional contractors. [1] [2]",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "a leading residential specialty trade distribution company across several verticals serving the professional roofer, landscaper and pool contractor.",
+          "chunk_id": 2579,
+          "ticker": "HD",
+          "filing_date": "2026-03-18",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/354950/000162828026019436/hd-20260201.htm"
+        },
+        {
+          "n": 2,
+          "quote": "establishing the Company as a leading specialty trade distributor across multiple verticals, complementing our existing capabilities, and enabling us to better serve complex project purchase occasions with the renovator/remodeler.",
+          "chunk_id": 2579,
+          "ticker": "HD",
+          "filing_date": "2026-03-18",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/354950/000162828026019436/hd-20260201.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "What cybersecurity risks does JPMorgan Chase describe?",
+      "ticker": "JPM",
+      "answer": "[1] [2] It also warns that attacks may go undetected, that third parties and vendors can increase exposure, and that evolving threats such as AI, quantum computing, and zero-day vulnerabilities could weaken existing protections and expose data. [1] [3] The company says breaches can lead to loss of confidential information, fraudulent transactions, ransom demands, legal and regulatory penalties, financial loss, reputational harm, and loss of confidence. [3] [4]",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "Cyber attacks could take many forms, and may be designed to: • introduce computer viruses or malicious code (i.e., \"malware\") into JPMorganChase's systems.",
+          "chunk_id": 1984,
+          "ticker": "JPM",
+          "filing_date": "2026-02-13",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm"
+        },
+        {
+          "n": 2,
+          "quote": "These cyber attacks can take many forms, including attempts to introduce computer viruses or malicious code, which are commonly referred to as \"malware,\" into JPMorganChase's systems.",
+          "chunk_id": 2053,
+          "ticker": "JPM",
+          "filing_date": "2025-02-14",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000001961725000270/jpm-20241231.htm"
+        },
+        {
+          "n": 3,
+          "quote": "the techniques used in cyber attacks evolve frequently and increase in sophistication, and therefore a cyber attack may not be recognized until launched or may go undetected for extended periods",
+          "chunk_id": 1985,
+          "ticker": "JPM",
+          "filing_date": "2026-02-13",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm"
+        },
+        {
+          "n": 4,
+          "quote": "loss of confidence in JPMorganChase's cybersecurity and business resiliency measures",
+          "chunk_id": 1988,
+          "ticker": "JPM",
+          "filing_date": "2026-02-13",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "How are tariffs affecting Procter & Gamble's costs?",
+      "ticker": "PG",
+      "answer": "The filings don't clearly answer this.",
+      "citations": [],
+      "model": "openai/gpt-5.4-mini"
+    }
+  ]
+}
