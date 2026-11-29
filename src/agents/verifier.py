@@ -1,10 +1,10 @@
-import re
 from dataclasses import dataclass
 
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
 from ..llm.client import UsageSink, get_client, structured_completion
+from ..quotes import contains_quote
 from . import classifier
 from .aligner import SectionAlignment
 from .classifier import Finding, MaterialityTier
@@ -29,15 +29,13 @@ class VerifiedFinding:
     verifier_prompt_version: str
 
 
-def _normalize(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip()
-
-
 def excerpts_verified(finding: Finding, alignment: SectionAlignment) -> bool:
     """Layer 1: deterministic, no LLM call. A None excerpt (the classifier
     nulls out the side that has no counterpart for removed/new alignments)
     trivially passes -- there's nothing to hallucinate. Anything else must
-    be a verbatim (whitespace-normalized) substring of that side's body_text.
+    be a verbatim substring of that side's body_text, compared through
+    src.quotes.normalize_for_match (whitespace and typographic quotes and
+    dashes folded), the same rule verify_quote uses.
     """
 
     def _side_ok(excerpt: str | None, body_text: str | None) -> bool:
@@ -45,7 +43,7 @@ def excerpts_verified(finding: Finding, alignment: SectionAlignment) -> bool:
             return True
         if body_text is None:
             return False
-        return _normalize(excerpt) in _normalize(body_text)
+        return contains_quote(body_text, excerpt)
 
     older_body = alignment.older_section["body_text"] if alignment.older_section else None
     newer_body = alignment.newer_section["body_text"] if alignment.newer_section else None

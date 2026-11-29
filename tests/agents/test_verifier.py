@@ -292,3 +292,15 @@ def test_reports_usage_only_when_an_llm_call_is_made():
 
     assert [(u.stage, u.item_key, u.succeeded) for u in seen] == [("verify", "1A", True)]
     assert len(client.calls) == 1
+
+
+def test_typographic_variant_excerpt_passes():
+    # The model often writes straight quotes where the filing has curly ones.
+    finding = _finding(older_excerpt='the "Cost of sales" line - again', newer_excerpt=None)
+    alignment = SectionAlignment(
+        status="removed",
+        older_section=_section("1A", "prefix the “Cost of sales” line — again suffix"),
+        newer_section=None,
+        similarity=None,
+    )
+    assert excerpts_verified(finding, alignment) is True
