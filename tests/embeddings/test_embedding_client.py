@@ -1,6 +1,6 @@
 import tiktoken
 
-from src.embeddings.openai_client import MAX_INPUT_TOKENS, get_embeddings
+from src.embeddings.client import MAX_INPUT_TOKENS, get_embeddings
 
 
 class _StubEmbeddingData:
@@ -28,7 +28,7 @@ class _StubEmbeddings:
         return _StubEmbeddingResponse(data)
 
 
-class _StubOpenAIClient:
+class _StubEmbeddingClient:
     def __init__(self, vectors_by_input):
         self.embeddings = _StubEmbeddings(vectors_by_input)
 
@@ -53,7 +53,7 @@ class _RecordingClient:
 
 
 def test_get_embeddings_returns_vectors_in_input_order():
-    client = _StubOpenAIClient(
+    client = _StubEmbeddingClient(
         vectors_by_input={"hello": [0.1, 0.2], "world": [0.3, 0.4]}
     )
 
@@ -63,7 +63,7 @@ def test_get_embeddings_returns_vectors_in_input_order():
 
 
 def test_get_embeddings_sends_correct_model_and_input():
-    client = _StubOpenAIClient(vectors_by_input={"hello": [0.1, 0.2]})
+    client = _StubEmbeddingClient(vectors_by_input={"hello": [0.1, 0.2]})
 
     get_embeddings(["hello"], client=client)
 
@@ -76,7 +76,7 @@ def test_get_embeddings_sends_correct_model_and_input():
 def test_get_embeddings_reorders_by_response_index():
     # Simulate a response returning results out of input order -- the
     # function should still return vectors matching the ORIGINAL input order.
-    client = _StubOpenAIClient(vectors_by_input={"a": [1.0], "b": [2.0]})
+    client = _StubEmbeddingClient(vectors_by_input={"a": [1.0], "b": [2.0]})
     out_of_order_data = [
         _StubEmbeddingData([2.0], index=1),
         _StubEmbeddingData([1.0], index=0),
@@ -111,9 +111,9 @@ def test_short_text_is_not_truncated():
 
 
 def test_default_client_is_the_openrouter_client(monkeypatch):
-    import src.embeddings.openai_client as module
+    import src.embeddings.client as module
 
-    stub = _StubOpenAIClient(vectors_by_input={"hello": [0.5]})
+    stub = _StubEmbeddingClient(vectors_by_input={"hello": [0.5]})
     monkeypatch.setattr(module, "get_client", lambda: stub)
 
     assert get_embeddings(["hello"]) == [[0.5]]

@@ -76,7 +76,7 @@ def test_graph_respects_custom_threshold():
     assert {a.status for a in result["alignments"]} == {"removed", "new"}
 
 
-def test_graph_never_imports_real_openai_client():
+def test_graph_never_calls_real_embeddings_when_faked():
     calls = []
 
     def fake_embed(texts: list[str]) -> list[list[float]]:
@@ -156,7 +156,7 @@ def test_classify_node_flattens_findings_across_multiple_alignments():
     assert {f.item_key for f in result["classifications"]} == {"1A", "3"}
 
 
-def test_graph_never_imports_real_openai_client_for_classify_either():
+def test_graph_never_calls_real_classifier_when_faked():
     def fake_embed(texts: list[str]) -> list[list[float]]:
         return [[1.0, 0.0] for _ in texts]
 
@@ -414,7 +414,7 @@ def test_no_cache_conn_means_no_caching_and_no_behavior_change():
     assert len(classify_calls) == 2  # no caching without a conn -- every call goes through
 
 
-def test_graph_never_imports_real_openai_client_for_verify_either():
+def test_graph_never_calls_real_verifier_when_faked():
     def fake_embed(texts: list[str]) -> list[list[float]]:
         return [[1.0, 0.0] for _ in texts]
 
@@ -549,7 +549,7 @@ def test_on_usage_receives_every_real_classify_and_verify_call(monkeypatch):
 def test_on_usage_receives_the_default_embedding_calls(monkeypatch):
     from types import SimpleNamespace
 
-    import src.embeddings.openai_client as embeddings_module
+    import src.embeddings.client as embeddings_module
     from src.llm.ledger import CostLedger
 
     def create(model, input):

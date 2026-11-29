@@ -7,7 +7,7 @@ from typing import Callable
 import psycopg
 from langgraph.graph import END, START, StateGraph
 
-from ..embeddings.openai_client import get_embeddings
+from ..embeddings.client import get_embeddings
 from ..llm.client import UsageSink
 from ..observability import get_logger, log_event, timed
 from ..storage import llm_cache

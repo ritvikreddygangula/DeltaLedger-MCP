@@ -20,7 +20,7 @@ from ragas.llms import LangchainLLMWrapper
 from ragas.metrics import AnswerCorrectness, Faithfulness
 
 from ..agents.classifier import DEFAULT_CHAT_MODEL
-from ..embeddings.openai_client import DEFAULT_MODEL as DEFAULT_EMBEDDING_MODEL
+from ..embeddings.client import DEFAULT_MODEL as DEFAULT_EMBEDDING_MODEL
 from ..llm.client import OPENROUTER_BASE_URL
 from ..agents.diffing import diff_sections
 from ..agents.verifier import VerifiedFinding
