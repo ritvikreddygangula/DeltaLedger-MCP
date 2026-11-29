@@ -2,1015 +2,184 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>materiality-engine</title>
-<meta name="description" content="An AI diligence copilot that finds material changes across sequential SEC 10-K filings and verifies every citation before reporting it.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Delta Ledger: every 10-K change, redlined and proven</title>
+<meta name="description" content="An AI system that compares two SEC 10-K filings, flags what changed and why it matters, and proves every quote word for word.">
+<link rel="canonical" href="https://materiality-engine.vercel.app/">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Delta Ledger">
+<meta property="og:description" content="Every change in a 10-K, redlined. Every quote, proven word for word.">
+<meta property="og:url" content="https://materiality-engine.vercel.app/">
+<meta property="og:image" content="https://materiality-engine.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Delta Ledger">
+<meta name="twitter:description" content="Every change in a 10-K, redlined. Every quote, proven word for word.">
+<meta name="twitter:image" content="https://materiality-engine.vercel.app/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700;8..60,900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #100f0d;
-    --panel: #17150f;
-    --border: #2b271f;
-    --ink: #ece6d8;
-    --muted: #a39a86;
-    --muted-2: #6b6555;
-    --accent: #c17a45;
-    --high: #c1584a;
-    --medium: #c99a3a;
-    --low: #7fa878;
-  }
-
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    position: relative;
-  }
-
-  /* A ledger rule down the page -- a quiet nod to this being a diligence
-     ledger, not a SaaS product page. Desktop only. */
-  body::before {
-    content: "";
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 56px;
-    width: 1px;
-    background: var(--border);
-    z-index: 0;
-  }
-  @media (max-width: 860px) { body::before { display: none; } }
-
-  h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; font-weight: 700; }
-
-  a { color: inherit; }
-
-  .wrap { max-width: 900px; margin: 0 auto; padding-left: 88px; padding-right: 28px; position: relative; z-index: 1; }
-  @media (max-width: 860px) { .wrap { padding-left: 24px; } }
-
-  /* ---------- Nav ---------- */
-  nav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: rgba(16, 15, 13, 0.9);
-    border-bottom: 1px solid var(--border);
-  }
-  nav .navwrap {
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 0 28px 0 88px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 58px;
-  }
-  @media (max-width: 860px) { nav .navwrap { padding-left: 24px; } }
-  .brand {
-    font-weight: 600;
-    font-size: 13.5px;
-    text-decoration: none;
-    letter-spacing: 0.01em;
-  }
-  .brand .mark { color: var(--accent); margin-right: 6px; }
-  .nav-links { display: flex; align-items: center; gap: 22px; font-size: 12px; color: var(--muted); }
-  .nav-links a { text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 2px; transition: color 0.15s ease, border-color 0.15s ease; }
-  .nav-links a:hover { color: var(--ink); border-color: var(--muted); }
-  @media (max-width: 640px) { .nav-links a:not(.always-show) { display: none; } }
-
-  /* ---------- Hero ---------- */
-  .hero { padding: 72px 0 88px; }
-  .kicker { font-size: 11.5px; color: var(--muted-2); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 22px; }
-  .hero h1 {
-    font-size: clamp(30px, 4.2vw, 46px);
-    line-height: 1.28;
-    letter-spacing: -0.01em;
-    margin: 0 0 26px;
-    max-width: 720px;
-  }
-  .hero h1 .dim { color: var(--muted); }
-  .hero .lede {
-    max-width: 560px;
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.8;
-    margin: 0 0 30px;
-  }
-  .hero-links { display: flex; align-items: center; gap: 14px; font-size: 12.5px; margin-bottom: 22px; }
-  .code-block.hero-cmd { margin-bottom: 20px; }
-  .hero-links a { text-decoration: none; border-bottom: 1px solid; padding-bottom: 2px; }
-  .hero-links a.primary { color: var(--accent); border-color: rgba(193,122,69,0.4); }
-  .hero-links a.secondary { color: var(--muted); border-color: var(--border); }
-  .hero-links a:hover { opacity: 0.75; }
-  .hero-links .sep { color: var(--muted-2); }
-
-  /* ---------- Exhibit (real diff panel) ---------- */
-  .exhibit { border: 1px solid var(--border); background: var(--panel); border-radius: 3px; }
-  .exhibit-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
-  }
-  .exhibit-tag { font-size: 10.5px; letter-spacing: 0.1em; color: var(--muted-2); text-transform: uppercase; }
-  .exhibit-meta { font-size: 11.5px; color: var(--muted); }
-  .exhibit-body {
-    padding: 16px 20px;
-    font-family: "Source Serif 4", Georgia, serif;
-    font-size: 13.5px;
-    line-height: 1.65;
-    color: var(--ink);
-    white-space: pre-wrap;
-  }
-  .exhibit-body del { color: var(--high); text-decoration: line-through; text-decoration-color: rgba(193,88,74,0.6); background: rgba(193,88,74,0.08); }
-  .exhibit-body ins { color: var(--low); text-decoration: underline; text-decoration-color: rgba(127,168,120,0.6); background: rgba(127,168,120,0.08); }
-  .exhibit-foot {
-    padding: 12px 18px;
-    border-top: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  /* ---------- Sections ---------- */
-  section { padding: 76px 0; border-top: 1px solid var(--border); }
-  .sec-label { font-size: 11.5px; color: var(--muted-2); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
-  .sec-title { font-size: clamp(22px, 2.6vw, 30px); margin: 0 0 14px; max-width: 600px; }
-  .sec-desc { color: var(--muted); font-size: 13.5px; max-width: 520px; margin: 0 0 44px; line-height: 1.75; }
-
-  .reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.5s ease, transform 0.5s ease; }
-  .reveal.visible { opacity: 1; transform: translateY(0); }
-
-  /* ---------- How it works ---------- */
-  .statute { border-left: 1px solid var(--border); }
-  .stat-item2 { padding: 0 0 36px 24px; }
-  .stat-item2:last-of-type { padding-bottom: 0; }
-  .statute-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-  .statute-num { color: var(--accent); font-size: 13px; font-weight: 700; }
-  .statute-head h3 { margin: 0; font-size: 19px; }
-  .statute-tag { font-size: 11px; color: var(--muted-2); }
-  .stat-item2 p { color: var(--muted); font-size: 13.5px; line-height: 1.8; margin: 0; max-width: 600px; }
-  blockquote.trust {
-    margin: 40px 0 0 24px;
-    padding-left: 18px;
-    border-left: 2px solid var(--accent);
-    font-family: "Source Serif 4", Georgia, serif;
-    font-style: italic;
-    font-size: 15.5px;
-    color: var(--ink);
-    max-width: 620px;
-    line-height: 1.7;
-  }
-
-  /* ---------- Live explorer ---------- */
-  .stat-row { display: flex; gap: 40px; margin-bottom: 44px; flex-wrap: wrap; }
-  .stat-item .num { font-family: "Source Serif 4", Georgia, serif; font-size: 28px; font-weight: 700; color: var(--ink); }
-  .stat-item .lbl { font-size: 11px; color: var(--muted-2); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
-
-  .tab-row { display: flex; flex-wrap: wrap; gap: 18px; border-bottom: 1px solid var(--border); margin-bottom: 24px; padding-bottom: 0; }
-  .ticker-tab {
-    background: none; border: none; cursor: pointer;
-    color: var(--muted); font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 600;
-    padding: 0 0 10px; border-bottom: 2px solid transparent;
-  }
-  .ticker-tab:hover { color: var(--ink); }
-  .ticker-tab.active { color: var(--ink); border-color: var(--accent); }
-  .status { color: var(--muted); font-size: 13px; padding: 16px 0; }
-
-  .tier-filter { display: flex; gap: 4px; margin-bottom: 22px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
-  .tier-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 12.5px; padding: 2px 4px; border-bottom: 1px solid transparent; }
-  .tier-btn.active { color: var(--ink); border-color: var(--accent); }
-  .tier-sep { color: var(--muted-2); }
-
-  .filings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
-  @media (max-width: 640px) { .filings { grid-template-columns: 1fr; } }
-  .filing-card { border: 1px solid var(--border); border-radius: 3px; padding: 14px 16px; }
-  .filing-card .label { color: var(--muted-2); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 7px; font-weight: 700; }
-  .filing-card div { font-size: 12.5px; }
-  .filing-card a { color: var(--accent); text-decoration: none; font-size: 11.5px; word-break: break-all; }
-  .filing-card a:hover { text-decoration: underline; }
-
-  .finding { border: 1px solid var(--border); border-radius: 3px; padding: 16px 18px; margin-bottom: 10px; }
-  .finding-header { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; flex-wrap: wrap; }
-  .tier-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; padding: 2px 7px; border-radius: 2px; }
-  .tier-badge.high { background: rgba(193,88,74,0.14); color: var(--high); }
-  .tier-badge.medium { background: rgba(201,154,58,0.16); color: var(--medium); }
-  .tier-badge.low { background: rgba(127,168,120,0.16); color: var(--low); }
-  .item-key { color: var(--muted); font-size: 11.5px; }
-  .category { font-size: 11.5px; color: var(--muted-2); }
-  .confidence { margin-left: auto; font-size: 11px; color: var(--muted); }
-  .verified-tag { font-size: 9.5px; color: var(--low); border: 1px solid rgba(127,168,120,0.3); padding: 1px 6px; border-radius: 999px; }
-  .unverified-tag { font-size: 9.5px; color: var(--muted-2); border: 1px solid var(--border); padding: 1px 6px; border-radius: 999px; }
-  .reasoning { font-family: "Source Serif 4", Georgia, serif; font-size: 14.5px; margin-bottom: 4px; line-height: 1.6; }
-
-  details.disclosure { font-size: 12px; color: var(--muted); margin-top: 8px; }
-  details.disclosure summary { cursor: pointer; color: var(--accent); margin-bottom: 10px; font-weight: 600; list-style: none; }
-  details.disclosure summary::-webkit-details-marker { display: none; }
-  details.disclosure summary::before { content: "+ "; }
-  details.disclosure[open] summary::before { content: "- "; }
-  .excerpt { background: var(--bg); border: 1px solid var(--border); border-left: 2px solid var(--accent); border-radius: 2px; padding: 11px 13px; margin-bottom: 8px; white-space: pre-wrap; font-size: 12px; font-family: "Source Serif 4", Georgia, serif; }
-  .excerpt .which { color: var(--muted-2); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; font-weight: 700; font-family: "JetBrains Mono", monospace; }
-  .verifier-note { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-  .empty, .error { color: var(--muted); padding: 36px 0; font-size: 13px; }
-  .view-more-btn {
-    display: none;
-    background: none;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    padding: 9px 16px;
-    border-radius: 3px;
-    font-size: 12.5px;
-    font-family: "JetBrains Mono", monospace;
-    cursor: pointer;
-    margin-top: 4px;
-  }
-  .view-more-btn:hover { color: var(--ink); border-color: var(--accent); }
-  .error { color: var(--high); }
-
-  /* ---------- Connect via Claude ---------- */
-  /* The command wraps in place instead of scrolling horizontally --
-     otherwise the copy button sits off past the right edge of a long
-     command and needs a horizontal scroll to even find. */
-  .code-block {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    padding: 12px 14px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 14px;
-    font-size: 12px;
-    margin-bottom: 22px;
-  }
-  .code-block code { color: var(--low); flex: 1 1 240px; min-width: 0; white-space: normal; word-break: break-word; line-height: 1.6; }
-  .code-block code .flag { color: var(--accent); }
-  .copy-btn {
-    flex-shrink: 0;
-    background: none;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    padding: 6px 11px;
-    border-radius: 2px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: "JetBrains Mono", monospace;
-  }
-  .copy-btn:hover { color: var(--ink); border-color: var(--accent); }
-  .copy-btn.copied { color: var(--low); border-color: var(--low); }
-
-  .term-log { background: var(--panel); border: 1px solid var(--border); border-radius: 3px; padding: 16px 18px; margin-bottom: 30px; font-size: 12.5px; }
-  .term-log .example-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-2); margin-bottom: 12px; }
-  .term-line { margin-bottom: 8px; white-space: pre-wrap; }
-  .term-line:last-child { margin-bottom: 0; }
-  .term-line.prompt { color: var(--muted-2); }
-  .term-line.user { color: var(--ink); }
-  .term-line.tool { color: var(--accent); padding-left: 2px; }
-  .term-line.resp { color: var(--muted); padding-left: 2px; line-height: 1.7; }
-
-  dl.tools { margin: 0; }
-  .tool-item { border-top: 1px solid var(--border); padding: 16px 0; }
-  .tool-item code.tool-name { color: var(--accent); font-size: 12.5px; font-weight: 600; }
-  .tool-item p { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
-
-  /* ---------- Ask the filings / Check a quote ---------- */
-  .ask-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
-  .ask-chip { background: none; border: 1px solid var(--border); border-radius: 3px; color: var(--muted); cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 12px; padding: 8px 11px; text-align: left; line-height: 1.4; }
-  .ask-chip:hover { color: var(--ink); border-color: var(--muted-2); }
-  .ask-chip.active { color: var(--ink); border-color: var(--accent); }
-  .ask-chip .tk { color: var(--accent); font-weight: 700; margin-right: 6px; }
-  .answer { border: 1px solid var(--border); border-radius: 3px; padding: 18px 20px; }
-  .answer .q { color: var(--muted-2); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; margin-bottom: 8px; }
-  .answer .a { font-family: "Source Serif 4", Georgia, serif; font-size: 16px; line-height: 1.6; margin: 0 0 16px; }
-  .answer .a sup { color: var(--accent); font-family: "JetBrains Mono", monospace; font-size: 10px; margin-left: 1px; }
-  .cite { margin-bottom: 10px; }
-  .cite .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 11px; color: var(--muted-2); margin-top: 4px; }
-  .cite .ok { color: var(--low); font-weight: 600; }
-  .cite .bad { color: var(--high); font-weight: 600; }
-  .cite a { color: var(--accent); text-decoration: none; }
-  .cite a:hover { text-decoration: underline; }
-  .ask-note { color: var(--muted-2); font-size: 11.5px; margin-top: 14px; }
-  .verify-form { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; margin-top: 36px; }
-  @media (max-width: 640px) { .verify-form { grid-template-columns: minmax(0, 1fr); } }
-  .verify-form select, .verify-form textarea { background: var(--panel); border: 1px solid var(--border); border-radius: 3px; color: var(--ink); font-family: "JetBrains Mono", monospace; font-size: 16px; padding: 9px 10px; min-width: 0; }
-  .verify-form textarea { min-height: 84px; resize: vertical; font-family: "Source Serif 4", Georgia, serif; }
-  .verify-form button { grid-column: 1 / -1; justify-self: start; background: var(--accent); border: none; border-radius: 3px; color: #100f0d; cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 700; padding: 10px 16px; }
-  .verify-form button:disabled { opacity: 0.5; cursor: default; }
-  #verify-result { margin-top: 16px; }
-
-  /* ---------- Under the hood: glossary ---------- */
-  .glossary .gloss-item { border-top: 1px solid var(--border); padding: 20px 0; }
-  .glossary p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.8; max-width: 600px; }
-  .glossary strong { color: var(--ink); font-weight: 600; }
-  .glossary a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(193,122,69,0.4); font-size: 12px; }
-  .glossary a:hover { opacity: 0.75; }
-
-  /* ---------- Footer ---------- */
-  footer { padding: 40px 0 56px; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); }
-  footer a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--border); }
-  footer a:hover { color: var(--ink); }
-  footer .disclaimer { margin-top: 10px; max-width: 520px; line-height: 1.7; }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<script>(function(){var d=document.documentElement;try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")d.setAttribute("data-theme",t)}catch(e){}if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){if(!d.classList.contains("motion-ready"))d.classList.remove("js-motion")},6000)}})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Delta Ledger","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Compares sequential SEC 10-K filings, classifies material changes with an LLM, verifies every quote verbatim, and offers cited search over MCP.","url":"https://materiality-engine.vercel.app/","author":{"@type":"Person","name":"Ritvik Reddy Gangula"},"codeRepository":"https://github.com/ritvikreddygangula/DeltaLedger-MCP"}</script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
-<nav>
-  <div class="navwrap">
-    <a href="#" class="brand"><span class="mark">&sect;</span>materiality-engine</a>
-    <div class="nav-links">
-      <a href="#how-it-works">how it works</a>
-      <a href="#explorer">live demo</a>
-      <a href="#ask">ask</a>
-      <a href="#connect">connect</a>
-      <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" target="_blank" rel="noopener" class="always-show">github &#8599;</a>
-    </div>
-  </div>
-</nav>
+<header class="frame">
+  <a class="brand" href="/" aria-label="Delta Ledger, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</a>
+  <nav class="nav" aria-label="Primary">
+    <a class="ul" href="#connect">Use in Claude</a>
+    <a class="ul keep" href="/how-it-works.html">How it works</a>
+    <a class="ul" href="#live">Live findings</a>
+    <a class="ul" href="#prove">Prove it</a>
+        <a class="ul keep" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+    <button class="theme" id="theme-btn" type="button" aria-pressed="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </nav>
+</header>
 
-<section class="hero" style="border-top:none;">
-  <div class="wrap">
-    <div class="kicker">Continuous 10-K diligence</div>
-    <h1>Every material change between two filings.<br><span class="dim">Cited, not summarized.</span></h1>
-    <p class="lede">Two sequential 10-Ks, aligned section by section. Every citation checked against the source text before it's shown to you.</p>
-    <div class="hero-links">
-      <a href="#explorer" class="primary">Read a live filing &rarr;</a>
-      <span class="sep">&middot;</span>
-      <a href="#connect" class="secondary">See the MCP tools &rarr;</a>
-    </div>
-    <div class="code-block hero-cmd">
-      <code>claude mcp add <span class="flag">--transport http</span> materiality-engine <span class="mcp-url">https://materiality-engine-api.onrender.com/mcp</span></code>
-      <button class="copy-btn" data-copy="mcp">Copy</button>
-    </div>
-    <div class="exhibit">
-      <div class="exhibit-head">
-        <span class="exhibit-tag">Exhibit</span>
-        <span class="exhibit-meta" id="exhibit-meta">loading a real finding from the live API...</span>
-      </div>
-      <div class="exhibit-body" id="exhibit-body">&nbsp;</div>
-      <div class="exhibit-foot" id="exhibit-foot"></div>
-    </div>
-  </div>
-</section>
+<main id="main">
 
-<section id="how-it-works">
-  <div class="wrap">
-    <div class="sec-label reveal">How it works</div>
-    <h2 class="sec-title reveal">Three passes over the same two documents.</h2>
-    <p class="sec-desc reveal">Each stage hands the next only what it needs, not the whole filing.</p>
-    <div class="statute reveal">
-      <div class="stat-item2">
-        <div class="statute-head"><span class="statute-num">&sect;1</span><h3>Align</h3><span class="statute-tag">text-embedding-3-small</span></div>
-        <p>Embeds every section from both filings and finds the optimal one-to-one match by cosine similarity (the Hungarian algorithm), so a risk-factor section never gets matched against the wrong year's section by accident.</p>
-      </div>
-      <div class="stat-item2">
-        <div class="statute-head"><span class="statute-num">&sect;2</span><h3>Classify</h3><span class="statute-tag">gpt-5.4-mini</span></div>
-        <p>Reads only the lines that actually changed between filings, a local diff, not the full document, and decides what changed, why it matters, and how material it is.</p>
-      </div>
-      <div class="stat-item2">
-        <div class="statute-head"><span class="statute-num">&sect;3</span><h3>Verify</h3><span class="statute-tag">gpt-5.4-mini, adversarial prompt</span></div>
-        <p>First, a free, deterministic check: is the cited quote a real, verbatim substring of the filing? Only quotes that pass reach a second, skeptical model whose only job is catching overclaiming.</p>
-      </div>
-    </div>
-    <blockquote class="trust reveal">A hallucinated quote never reaches a user. It fails the verbatim check before any second opinion is even asked for, and the failure itself is recorded, not hidden.</blockquote>
-  </div>
-</section>
-
-<section id="explorer">
-  <div class="wrap">
-    <div class="sec-label reveal">Live demo</div>
-    <h2 class="sec-title reveal">Real findings, real filings</h2>
-    <p class="sec-desc reveal">Every number below comes from the live API right now.</p>
-    <div class="stat-row reveal">
-      <div class="stat-item"><div class="num" id="stat-companies">--</div><div class="lbl">Companies covered</div></div>
-      <div class="stat-item"><div class="num" id="stat-findings">--</div><div class="lbl">Findings extracted</div></div>
-      <div class="stat-item"><div class="num" id="stat-verified">--</div><div class="lbl">Citation-verified</div></div>
-    </div>
-    <div class="tab-row reveal" id="ticker-row"><span class="status">Loading tickers...</span></div>
-    <div class="tier-filter reveal" id="tier-filter" style="display:none;">
-      <button class="tier-btn active" data-tier="all">all</button><span class="tier-sep">/</span>
-      <button class="tier-btn" data-tier="high">high</button><span class="tier-sep">/</span>
-      <button class="tier-btn" data-tier="medium">medium</button><span class="tier-sep">/</span>
-      <button class="tier-btn" data-tier="low">low</button>
-    </div>
-    <div id="content" class="reveal"></div>
-  </div>
-</section>
-
-<section id="ask">
-  <div class="wrap">
-    <div class="sec-label reveal">Ask the filings</div>
-    <h2 class="sec-title reveal">Answers you can check, word for word</h2>
-    <p class="sec-desc reveal">Each answer was written from passages of the company's 10-K. Every sentence carries a citation, and every quote was checked against the filing text before it was kept.</p>
-    <div class="ask-chips reveal" id="ask-chips"><span class="status">Loading sample questions...</span></div>
-    <div id="ask-answer" class="reveal"></div>
-    <p class="ask-note reveal" id="ask-note">These answers were generated once and checked; no AI runs when you click. Ask your own questions through the MCP tools below.</p>
-
-    <form class="verify-form reveal" id="verify-form">
-      <select id="verify-ticker" aria-label="Company"><option value="">Company</option></select>
-      <textarea id="verify-quote" aria-label="Quote to check" placeholder="Paste a sentence you think is in this company's 10-K (20-500 characters)" maxlength="1200"></textarea>
-      <button type="submit" id="verify-btn">Check this quote</button>
-    </form>
-    <div id="verify-result" aria-live="polite"></div>
-  </div>
-</section>
-
-<section id="connect">
-  <div class="wrap">
-    <div class="sec-label reveal">Connect via Claude</div>
-    <h2 class="sec-title reveal">Point any MCP client at it</h2>
-    <p class="sec-desc reveal">Same backend the demo above uses, exposed as five MCP tools over the Streamable HTTP transport.</p>
-    <div class="reveal">
-      <div class="code-block">
-        <code>claude mcp add <span class="flag">--transport http</span> materiality-engine <span class="mcp-url">https://materiality-engine-api.onrender.com/mcp</span></code>
-        <button class="copy-btn" data-copy="mcp">Copy</button>
-      </div>
-      <div class="term-log">
-        <div class="example-tag">Example session (illustrative, not a live embed)</div>
-        <div class="term-line prompt">$ claude</div>
-        <div class="term-line user">&gt; what changed in apple's most recent 10-k?</div>
-        <div class="term-line tool">&#9679; get_materiality_report("AAPL")</div>
-        <div class="term-line resp">16 findings. The highest-tier one is a new U.S. court order restricting App Store commissions. Every excerpt returned is a verbatim quote from the filing, checked before it's shown to you.</div>
-      </div>
-      <dl class="tools">
-        <div class="tool-item">
-          <code class="tool-name">list_tickers()</code>
-          <p>Lists the curated tickers with cached materiality analysis available.</p>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__stage">
+      <div>
+        <h1 id="hero-title"><span class="l">Every change</span> <span class="l">in a <span class="nw">10&#8209;K</span>, redlined.</span> <span class="l">Every quote, proven.</span></h1>
+        <p class="lede">One model flags what changed between two years of 10-Ks. A second audits it. No quote ships unless it's in the filing, word for word.</p>
+        <div class="ctas">
+          <a class="btn solid" href="#live">See live findings <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn" href="#prove">Check a quote yourself</a>
         </div>
-        <div class="tool-item">
-          <code class="tool-name">get_materiality_report(ticker)</code>
-          <p>Returns a ticker's two most recent 10-K filings plus every finding: category, materiality tier, reasoning, confidence, and source excerpts.</p>
-        </div>
-        <div class="tool-item">
-          <code class="tool-name">get_finding_citation(finding_id)</code>
-          <p>Returns a single finding's full detail (source citation, confidence, reasoning) by its id.</p>
-        </div>
-        <div class="tool-item">
-          <code class="tool-name">search_filings(query, ticker?, item_key?, k?)</code>
-          <p>Searches the companies' 10-K text by meaning and keywords and returns the most relevant passages with SEC links. It returns passages, not answers: your own model writes the answer.</p>
-        </div>
-        <div class="tool-item">
-          <code class="tool-name">verify_quote(quote, ticker)</code>
-          <p>Checks that a quote appears word-for-word in the company's filings and says where. Free: no model call.</p>
-        </div>
-      </dl>
-    </div>
-  </div>
-</section>
+        <div class="install"><span class="lbl">Use it in Claude</span><code id="install-cmd" title="claude mcp add --transport http delta-ledger https://materiality-engine-api.onrender.com/mcp">claude mcp add --transport http delta-ledger https://materiality-engine-api.onrender.com/mcp</code><button type="button" class="copy-cmd" aria-label="Copy the install command">Copy</button></div>
+        <div class="cue" aria-hidden="true"><span class="bar"><i></i></span><span id="cue-text">Scroll to redline the filing</span></div>
+      </div>
 
-<section>
-  <div class="wrap">
-    <div class="sec-label reveal">Under the hood</div>
-    <h2 class="sec-title reveal">Built like it has to be trusted</h2>
-    <div class="glossary reveal">
-      <div class="gloss-item">
-        <p><strong>Verified citations.</strong> Two-layer check: a free verbatim-substring test, then an independent, adversarial model audit before any claim is trusted. <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/agents/verifier.py" target="_blank" rel="noopener">source &rarr;</a></p>
-      </div>
-      <div class="gloss-item">
-        <p><strong>Evaluated on every pull request.</strong> CI runs the real pipeline against a golden set of known filing pairs and fails the build if precision or recall drops below a floor, so a prompt or model change that quietly regresses accuracy can't ship. <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/tests/eval/test_golden_set_eval.py" target="_blank" rel="noopener">source &rarr;</a></p>
-      </div>
-      <div class="gloss-item">
-        <p><strong>Guardrails over confidence.</strong> A quote that fails verbatim verification is automatically downgraded to a low materiality tier rather than left at whatever score the model claimed, and a malformed model response degrades to zero findings for that pair instead of crashing the run. <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/agents/classifier.py" target="_blank" rel="noopener">source &rarr;</a></p>
-      </div>
-      <div class="gloss-item">
-        <p><strong>Cost-optimized pipeline.</strong> Local line-diffing and content-hash caching cut redundant LLM spend before a single token is billed. <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/agents/diffing.py" target="_blank" rel="noopener">source &rarr;</a></p>
-      </div>
-      <div class="gloss-item">
-        <p><strong>Structured observability.</strong> Every stage, every LLM call, every request logs structured JSON, searchable in the hosting provider's log stream. <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/observability.py" target="_blank" rel="noopener">source &rarr;</a></p>
-      </div>
-      <div class="gloss-item">
-        <p><strong>CI security scanning.</strong> Dependency vulnerability scanning and committed-secret scanning run on every push and pull request. <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/.github/workflows/ci.yml" target="_blank" rel="noopener">source &rarr;</a></p>
+      <figure class="doc" id="exhibit" aria-label="Redline of finding 256: Johnson and Johnson, net debt">
+        <figcaption class="doc__head"><span><b>Johnson &amp; Johnson</b> · 10-K · Item 7, Liquidity</span><span>FY2024 → FY2025</span></figcaption>
+        <p class="doc__text" id="redline">As of December <span class="edit" data-edit="0"><span class="o">29, 2024</span><span class="n">28, 2025</span></span>, the net debt position was <span class="edit" data-edit="1"><span class="o">$12.1 billion</span><span class="n">$27.8 billion</span></span> as compared to the prior year of <span class="edit" data-edit="2"><span class="o">$6.4 billion</span><span class="n">$12.1 billion</span></span>.<span class="caret" aria-hidden="true">‸</span></p>
+        <div class="doc__foot">
+          <p class="note" id="note"><b>Flagged high.</b> “A much larger debt position… affects leverage and financial flexibility.” <span class="small">The classifier</span></p>
+          <div class="stamp-wrap" id="stamp-wrap"><div class="stamp" id="stamp" role="img" aria-label="Verified word for word, confidence 91 percent"><span><span class="big">✓</span>Found word for word<br>conf. 0.91</span></div></div>
+        </div>
+        <div class="doc__cite"><span class="mono">finding #256</span><span class="mono">0000200406-26-000016</span><a class="ul" href="https://www.sec.gov/Archives/edgar/data/200406/000020040626000016/jnj-20251228.htm" rel="noopener">Read it on SEC.gov <span class="arrow" aria-hidden="true">↗</span></a></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" id="connect" aria-labelledby="connect-title">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">02</span>
+      <h2 id="connect-title" data-reveal>Plug it into Claude.</h2>
+      <p class="lede" data-reveal>Your model searches the filings and proves its own quotes.</p>
+      <div class="connect">
+        <div>
+          <pre class="term" aria-label="Example terminal session"><span class="p">$</span> claude mcp add --transport http delta-ledger <span class="y mcp-url">https://materiality-engine-api.onrender.com/mcp</span>
+<span class="p">$</span> claude
+<span class="p">&gt;</span> is nike worried about tariffs? quote the 10-k
+<span class="g">● search_filings("tariffs", ticker="NKE")</span>
+<span class="g">● verify_quote("…tariffs and trade policies…", "NKE")</span>
+  ✓ found word for word, NKE 10-K Item 1A</pre>
+          <button class="btn copy" type="button" id="copy-btn">Copy the command</button>
+          <p class="small" style="margin-top:10px">Example session. The free server may take a minute to wake.</p>
+        </div>
+        <dl class="tools">
+          <div><dt>list_tickers()</dt><dd>Companies with an analysis.</dd></div>
+          <div><dt>get_materiality_report(ticker)</dt><dd>Every finding, with quotes.</dd></div>
+          <div><dt>get_finding_citation(finding_id)</dt><dd>One finding, fully cited.</dd></div>
+          <div><dt>search_filings(query, ticker?)<span class="new">new</span></dt><dd>Passages with SEC links. No made-up answers.</dd></div>
+          <div><dt>verify_quote(quote, ticker)<span class="new">new</span></dt><dd>Proves a quote, and where it is. Free.</dd></div>
+        </dl>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<footer>
-  <div class="wrap">
-    <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" target="_blank" rel="noopener">View source on GitHub</a>
-    <p class="disclaimer">materiality-engine surfaces and verifies what changed between SEC filings and why it might matter. It does not make buy, sell, or investment decisions.</p>
+  <section class="band" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">03</span>
+      <h2 id="how-title" data-reveal>Six passes. The last one trusts no one.</h2>
+      <div class="pipe" id="pipe">
+        <div class="pipe__rule" aria-hidden="true"><i></i></div>
+        <ol>
+          <li><h3>Fetch</h3><p>Two newest 10-Ks from EDGAR.</p><span class="k">EDGAR · free</span></li>
+          <li><h3>Align</h3><p>Pair sections across years.</p><span class="k">embeddings + Hungarian</span></li>
+          <li><h3>Diff</h3><p>Keep only what changed.</p><span class="k">difflib, 2 lines context</span></li>
+          <li><h3>Classify</h3><p>Name each material change.</p><span class="k">gpt-5.4-mini · OpenRouter</span></li>
+          <li><h3>Verify</h3><p>Prove every quote, then audit.</p><span class="k">verbatim check + auditor</span></li>
+          <li><h3>Publish</h3><p>Serve via REST, MCP, here.</p><span class="k">Supabase · Render · Vercel</span></li>
+        </ol>
+      </div>
+      <p class="lede" style="margin-top:44px"><a class="ul" href="/how-it-works.html">Full case study: architecture, evals, costs <span class="arrow" aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+
+  <section class="band" id="live" aria-labelledby="live-title" style="padding-top:0">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">04</span>
+      <h2 id="live-title" data-reveal>Live findings, straight from the API.</h2>
+      <p class="lede" data-reveal>Open a company to see its redlines.</p>
+      <div class="idx" id="index" aria-live="polite"><p class="idx__status" id="index-status">Loading companies…</p></div>
+    </div>
+  </section>
+
+  <section class="band" id="prove" aria-labelledby="prove-title" style="padding-top:0">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">05</span>
+      <h2 id="prove-title" data-reveal>Don't trust it. Check it.</h2>
+      <p class="lede" data-reveal>Every answer cites its source. Paste any sentence to test it.</p>
+      <div class="prove">
+        <div>
+          <h3>Ask the filings</h3>
+          <div class="qs" id="qs" role="group" aria-label="Sample questions"><span class="small">Loading sample questions…</span></div>
+          <div class="answer" id="answer" aria-live="polite"></div>
+          <p class="small" id="ask-note" style="margin-top:14px">Generated once, every quote checked. Free to click.</p>
+        </div>
+        <form class="check" id="check" novalidate>
+          <h3>Check a quote</h3>
+          <label for="check-ticker">Company</label>
+          <select id="check-ticker"><option value="">Choose a company</option></select>
+          <label for="check-quote">Sentence (20 to 500 characters)</label>
+          <textarea id="check-quote">the net debt position was $27.8 billion as compared to the prior year of $12.1 billion</textarea>
+          <button class="btn solid" type="submit" id="check-btn">Check it against the 10-K <span class="arrow" aria-hidden="true">→</span></button>
+          <div class="verdict" id="verdict" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="band ink" id="numbers" aria-labelledby="numbers-title">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">06</span>
+      <h2 id="numbers-title" data-reveal>Measured, not claimed.</h2>
+      <p class="lede" data-reveal>From tests you can rerun.</p>
+      <div class="nums">
+        <div class="num"><div class="v"><span data-count="94">94</span><sup>%</sup></div><p>precision, 24 labelled calls</p></div>
+        <div class="num"><div class="v"><span data-count="94">94</span><sup>%</sup></div><p>recall, same golden set</p></div>
+        <div class="num red"><div class="v"><span data-count="236" id="n-findings">236</span></div><p>findings, 12 companies</p></div>
+        <div class="num"><div class="v"><span data-count="169" id="n-verified">169</span></div><p>quotes proven verbatim</p></div>
+        <div class="num"><div class="v"><span data-count="50">50</span><sup>%</sup></div><p>right passage in the top 5</p></div>
+        <div class="num"><div class="v">$<span data-count="0">0</span></div><p>model cost per visit</p></div>
+      </div>
+    </div>
+  </section>
+
+
+</main>
+
+<footer class="foot">
+  <p class="word" aria-label="Delta Ledger"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</p>
+  <div class="foot__row">
+    <p>Built by Ritvik Reddy Gangula. Not investment advice.</p>
+    <nav aria-label="Footer">
+      <a class="ul" href="/how-it-works.html">Case study</a>
+      <a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">Source on GitHub</a>
+      <a class="ul" href="https://materiality-engine-api.onrender.com/api/health" rel="noopener">API status</a>
+    </nav>
   </div>
 </footer>
 
-<script>
-  // The one place the backend URL lives (Render web service). Hardcoded on
-  // purpose: a single-environment personal project with no build step. The
-  // REST base, the MCP endpoint and the copy-paste command all derive from it.
-  const API_ORIGIN = "https://materiality-engine-api.onrender.com";
-  const API_BASE = `${API_ORIGIN}/api`;
-  const MCP_URL = `${API_ORIGIN}/mcp`;
-  document.querySelectorAll(".mcp-url").forEach((el) => (el.textContent = MCP_URL));
-
-  // list_curated_tickers currently returns every ticker with an ingested
-  // filing, not just ones with real findings -- a couple of filers (JPM,
-  // Visa) are ingested but structurally can't be parsed into real content
-  // (documented, known limitation). Filtered client-side until the backend
-  // excludes them at the source.
-  const KNOWN_EMPTY_TICKERS = new Set(["JPM", "V"]);
-
-  const tickerRowEl = document.getElementById("ticker-row");
-  const tierFilterEl = document.getElementById("tier-filter");
-  const contentEl = document.getElementById("content");
-  const exhibitMetaEl = document.getElementById("exhibit-meta");
-  const exhibitBodyEl = document.getElementById("exhibit-body");
-  const exhibitFootEl = document.getElementById("exhibit-foot");
-
-  let allReports = {};
-  let currentTierFilter = "all";
-
-  function tierClass(tier) {
-    const t = (tier || "").toLowerCase();
-    return ["high", "medium", "low"].includes(t) ? t : "low";
-  }
-
-  function escapeHtml(s) {
-    const div = document.createElement("div");
-    div.textContent = s == null ? "" : String(s);
-    return div.innerHTML;
-  }
-
-  function truncate(s, n) {
-    if (!s) return "";
-    return s.length > n ? s.slice(0, n).trim() + "..." : s;
-  }
-
-  // Sentence-level diff (LCS-based) between two excerpts, used to render
-  // the hero exhibit as a real redline instead of a decorative mockup. Word
-  // -level diffing was tried first but reads as fragmented word-salad on
-  // real filing prose, which is often substantively rewritten sentence by
-  // sentence rather than lightly edited -- a legal redline swaps whole
-  // clauses, not scattered words, so this diffs at sentence granularity.
-  function splitSentences(text) {
-    return text
-      .split(/(?<=[.!?])\s+(?=[A-Z0-9(])/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
-
-  function diffArr(a, b) {
-    const n = a.length, m = b.length;
-    const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
-    for (let i = n - 1; i >= 0; i--) {
-      for (let j = m - 1; j >= 0; j--) {
-        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-      }
-    }
-    const ops = [];
-    let i = 0, j = 0;
-    while (i < n && j < m) {
-      if (a[i] === b[j]) { ops.push({ type: "equal", text: a[i] }); i++; j++; }
-      else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ type: "removed", text: a[i] }); i++; }
-      else { ops.push({ type: "added", text: b[j] }); j++; }
-    }
-    while (i < n) { ops.push({ type: "removed", text: a[i] }); i++; }
-    while (j < m) { ops.push({ type: "added", text: b[j] }); j++; }
-    return ops;
-  }
-
-  // Merge consecutive same-type sentences into runs, then collapse long
-  // unchanged runs down to a sentence of context around each change --
-  // otherwise a one-sentence edit renders as two full paragraphs of mostly
-  // identical text.
-  function trimDiff(ops, contextSentences = 1, collapseAt = 3) {
-    const runs = [];
-    for (const op of ops) {
-      const last = runs[runs.length - 1];
-      if (last && last.type === op.type) last.items.push(op.text);
-      else runs.push({ type: op.type, items: [op.text] });
-    }
-    const changeIdxs = runs.map((r, idx) => (r.type !== "equal" ? idx : -1)).filter((idx) => idx !== -1);
-    if (changeIdxs.length === 0) return runs.map((r) => ({ type: r.type, text: r.items.join(" ") }));
-    const first = changeIdxs[0], last = changeIdxs[changeIdxs.length - 1];
-    return runs.map((r, idx) => {
-      if (r.type !== "equal") return { type: r.type, text: r.items.join(" ") };
-      if (r.items.length <= collapseAt) return { type: "equal", text: r.items.join(" ") };
-      const isBeforeFirst = idx < first;
-      const isAfterLast = idx > last;
-      if (isBeforeFirst && !isAfterLast) return { type: "equal", text: "... " + r.items.slice(-contextSentences).join(" ") };
-      if (isAfterLast && !isBeforeFirst) return { type: "equal", text: r.items.slice(0, contextSentences).join(" ") + " ..." };
-      return { type: "equal", text: r.items.slice(0, contextSentences).join(" ") + " ... " + r.items.slice(-contextSentences).join(" ") };
-    });
-  }
-
-  function renderDiffHtml(oldStr, newStr) {
-    const runs = trimDiff(diffArr(splitSentences(oldStr), splitSentences(newStr)));
-    // Cap each run's rendered length -- a single real sentence can run 300+
-    // characters, and a redline meant to be read at a glance shouldn't force
-    // several lines of scroll for one changed clause.
-    return runs
-      .map((r) => {
-        const cap = r.type === "equal" ? 140 : 220;
-        const t = escapeHtml(truncate(r.text, cap));
-        if (r.type === "removed") return `<del>${t}</del> `;
-        if (r.type === "added") return `<ins>${t}</ins> `;
-        return t + " ";
-      })
-      .join("");
-  }
-
-  function renderFiling(label, filing) {
-    return `
-      <div class="filing-card">
-        <div class="label">${label}</div>
-        <div>${escapeHtml(filing.form_type)} filed ${escapeHtml(filing.filing_date)}</div>
-        <div style="margin-top:6px;"><a href="${escapeHtml(filing.source_url)}" target="_blank" rel="noopener">${escapeHtml(filing.accession_number)}</a></div>
-      </div>
-    `;
-  }
-
-  function renderFinding(f) {
-    const confidencePct = f.confidence != null ? Math.round(f.confidence * 100) + "%" : "n/a";
-    const verifiedTag = f.excerpt_verified
-      ? `<span class="verified-tag">quote verified</span>`
-      : `<span class="unverified-tag">quote unverified</span>`;
-    return `
-      <div class="finding" data-tier="${escapeHtml(tierClass(f.final_tier || f.tier))}">
-        <div class="finding-header">
-          <span class="tier-badge ${tierClass(f.final_tier || f.tier)}">${escapeHtml(f.final_tier || f.tier)}</span>
-          <span class="item-key">Item ${escapeHtml(f.item_key)}</span>
-          <span class="category">${escapeHtml(f.category)}</span>
-          ${verifiedTag}
-          <span class="confidence">confidence ${confidencePct}</span>
-        </div>
-        <div class="reasoning">${escapeHtml(f.reasoning)}</div>
-        <details class="disclosure">
-          <summary>Source excerpts &amp; verifier reasoning</summary>
-          ${f.older_excerpt ? `<div class="excerpt"><div class="which">Older filing</div>${escapeHtml(f.older_excerpt)}</div>` : ""}
-          ${f.newer_excerpt ? `<div class="excerpt"><div class="which">Newer filing</div>${escapeHtml(f.newer_excerpt)}</div>` : ""}
-          ${f.verifier_reasoning ? `<div class="verifier-note">${escapeHtml(f.verifier_reasoning)}</div>` : ""}
-        </details>
-      </div>
-    `;
-  }
-
-  const FINDINGS_LIMIT = 4;
-  let showAllFindings = false;
-
-  // Combines the tier filter with a show-first-N limit so a 30-finding
-  // company doesn't force a long scroll just to reach "how it works" --
-  // matching cards beyond the limit stay in the DOM (so "view more" is
-  // instant) but are hidden until the button is clicked.
-  function applyTierFilter() {
-    const cards = Array.from(contentEl.querySelectorAll(".finding"));
-    const matching = cards.filter(
-      (card) => currentTierFilter === "all" || card.dataset.tier === currentTierFilter
-    );
-    cards.forEach((card) => (card.style.display = "none"));
-    const visible = showAllFindings ? matching : matching.slice(0, FINDINGS_LIMIT);
-    visible.forEach((card) => (card.style.display = ""));
-
-    const viewMoreBtn = document.getElementById("view-more-findings");
-    if (!viewMoreBtn) return;
-    const remaining = matching.length - visible.length;
-    if (remaining > 0) {
-      viewMoreBtn.style.display = "inline-block";
-      viewMoreBtn.textContent = `View ${remaining} more finding${remaining === 1 ? "" : "s"} ↓`;
-    } else {
-      viewMoreBtn.style.display = "none";
-    }
-  }
-
-  function renderReport(report) {
-    showAllFindings = false;
-    if (report.findings.length === 0) {
-      tierFilterEl.style.display = "none";
-      contentEl.innerHTML = `<div class="empty">No material findings between these two filings.</div>`;
-      return;
-    }
-    tierFilterEl.style.display = "flex";
-    contentEl.innerHTML = `
-      <div class="filings">
-        ${renderFiling("Older filing", report.older_filing)}
-        ${renderFiling("Newer filing", report.newer_filing)}
-      </div>
-      ${report.findings.map(renderFinding).join("")}
-      <button class="view-more-btn" id="view-more-findings" type="button"></button>
-    `;
-    applyTierFilter();
-  }
-
-  function selectTicker(ticker) {
-    document.querySelectorAll(".ticker-tab").forEach((tab) => {
-      tab.classList.toggle("active", tab.dataset.ticker === ticker);
-    });
-    renderReport(allReports[ticker]);
-  }
-
-  function animateCount(el, target, suffix) {
-    const duration = 800;
-    const start = performance.now();
-    function tick(now) {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      el.textContent = Math.round(eased * target) + (suffix || "");
-      if (progress < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-
-  function renderExhibit(ticker, finding, olderFiling, newerFiling) {
-    exhibitMetaEl.textContent = `${ticker} · Item ${finding.item_key} · ${olderFiling.filing_date} → ${newerFiling.filing_date}`;
-    if (finding.older_excerpt && finding.newer_excerpt) {
-      exhibitBodyEl.innerHTML = renderDiffHtml(finding.older_excerpt, finding.newer_excerpt);
-    } else {
-      exhibitBodyEl.textContent = finding.newer_excerpt || finding.older_excerpt || finding.reasoning;
-    }
-    const verified = finding.excerpt_verified;
-    exhibitFootEl.innerHTML = `
-      <span class="tier-badge ${tierClass(finding.final_tier || finding.tier)}">${escapeHtml(finding.final_tier || finding.tier)}</span>
-      ${verified ? `<span class="verified-tag">quote verified</span>` : `<span class="unverified-tag">quote unverified</span>`}
-      <span>${escapeHtml(truncate(finding.reasoning, 130))}</span>
-    `;
-  }
-
-  async function init() {
-    // Render's free tier sleeps after 15 idle minutes, and the first request
-    // after that takes ~30-60s to wake it. Say so instead of looking broken.
-    const wakeNotice = setTimeout(() => {
-      const status = tickerRowEl.querySelector(".status");
-      if (status) status.textContent = "Waking up the API (free-tier server, can take up to a minute)...";
-      if (exhibitMetaEl.textContent.startsWith("loading")) exhibitMetaEl.textContent = "waking up the free-tier API...";
-    }, 5000);
-    try {
-      const tickersRes = await fetch(`${API_BASE}/tickers`);
-      if (!tickersRes.ok) throw new Error(`API returned ${tickersRes.status}`);
-      const tickers = (await tickersRes.json()).filter((t) => !KNOWN_EMPTY_TICKERS.has(t));
-
-      const reports = await Promise.all(
-        tickers.map((t) =>
-          fetch(`${API_BASE}/reports/${encodeURIComponent(t)}`)
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null)
-        )
-      );
-
-      let totalFindings = 0;
-      let totalVerified = 0;
-      reports.forEach((report, i) => {
-        if (report && report.findings && report.findings.length > 0) {
-          allReports[tickers[i]] = report;
-          totalFindings += report.findings.length;
-          totalVerified += report.findings.filter((f) => f.excerpt_verified).length;
-        }
-      });
-
-      const liveTickers = Object.keys(allReports).sort();
-      if (liveTickers.length === 0) {
-        tickerRowEl.innerHTML = `<span class="status">No companies available right now.</span>`;
-        exhibitMetaEl.textContent = "no live data available";
-        return;
-      }
-
-      tickerRowEl.innerHTML = liveTickers
-        .map((t) => `<button class="ticker-tab" data-ticker="${escapeHtml(t)}">${escapeHtml(t)}</button>`)
-        .join("");
-      tickerRowEl.querySelectorAll(".ticker-tab").forEach((tab) => {
-        tab.addEventListener("click", () => selectTicker(tab.dataset.ticker));
-      });
-
-      tierFilterEl.querySelectorAll(".tier-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          tierFilterEl.querySelectorAll(".tier-btn").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          currentTierFilter = btn.dataset.tier;
-          showAllFindings = false;
-          applyTierFilter();
-        });
-      });
-
-      // Event delegation: the "view more" button is recreated on every
-      // renderReport() call (ticker switch), so it can't be wired up once.
-      contentEl.addEventListener("click", (e) => {
-        if (e.target.id === "view-more-findings") {
-          showAllFindings = true;
-          applyTierFilter();
-        }
-      });
-
-      selectTicker(liveTickers[0]);
-
-      // Prefer a verified, high-tier finding with both excerpts present and
-      // a reasonable length, so the redline reads as a clean example rather
-      // than a wall of text; fall back progressively.
-      const candidates = [];
-      for (const t of liveTickers) {
-        for (const f of allReports[t].findings) {
-          if (f.older_excerpt && f.newer_excerpt) candidates.push({ ticker: t, finding: f });
-        }
-      }
-      let best =
-        candidates.find(
-          (c) =>
-            c.finding.excerpt_verified &&
-            (c.finding.final_tier || c.finding.tier) === "high" &&
-            c.finding.older_excerpt.length < 700 &&
-            c.finding.newer_excerpt.length < 700
-        ) ||
-        candidates.find((c) => c.finding.excerpt_verified) ||
-        candidates[0];
-
-      if (best) {
-        const report = allReports[best.ticker];
-        renderExhibit(best.ticker, best.finding, report.older_filing, report.newer_filing);
-      } else {
-        exhibitMetaEl.textContent = "no finding with both excerpts available right now";
-      }
-
-      const verifiedPct = totalFindings > 0 ? Math.round((totalVerified / totalFindings) * 100) : 0;
-      const statEls = [
-        [document.getElementById("stat-companies"), liveTickers.length, ""],
-        [document.getElementById("stat-findings"), totalFindings, "+"],
-        [document.getElementById("stat-verified"), verifiedPct, "%"],
-      ];
-      const statObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              statEls.forEach(([el, val, suffix]) => animateCount(el, val, suffix));
-              statObserver.disconnect();
-            }
-          });
-        },
-        { threshold: 0.4 }
-      );
-      statObserver.observe(document.querySelector(".stat-row"));
-    } catch (err) {
-      tickerRowEl.innerHTML = "";
-      contentEl.innerHTML = `<div class="error">Failed to load live data: ${escapeHtml(err.message)}</div>`;
-      exhibitMetaEl.textContent = "failed to load live data";
-    } finally {
-      clearTimeout(wakeNotice);
-    }
-  }
-
-  function initReveal() {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.15 }
-    );
-    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
-  }
-
-  function initCopyButtons() {
-    const command = `claude mcp add --transport http materiality-engine ${MCP_URL}`;
-    document.querySelectorAll('.copy-btn[data-copy="mcp"]').forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(command);
-          btn.textContent = "Copied!";
-          btn.classList.add("copied");
-        } catch {
-          btn.textContent = "Select & copy";
-        }
-        setTimeout(() => {
-          btn.textContent = "Copy";
-          btn.classList.remove("copied");
-        }, 1800);
-      });
-    });
-  }
-
-  init();
-  initReveal();
-  initCopyButtons();
-</script>
-<script>
-  // "Ask the filings": answers are precomputed offline (scripts/build_sample_answers.py)
-  // into sample_answers.json beside this page, so clicking costs nothing.
-  // "Check a quote": GET /api/verify, a free SQL check. Every value from the
-  // network goes in via textContent, never as markup.
-  {
-    const chipsEl = document.getElementById("ask-chips");
-    const answerEl = document.getElementById("ask-answer");
-    const noteEl = document.getElementById("ask-note");
-    const el = (tag, cls, text) => {
-      const node = document.createElement(tag);
-      if (cls) node.className = cls;
-      if (text != null) node.textContent = text;
-      return node;
-    };
-
-    function renderCitation(c, ok) {
-      const box = el("div", "cite");
-      const quote = el("div", "excerpt", `“${c.quote}”`);
-      box.append(quote);
-      const meta = el("div", "meta");
-      if (c.n != null) meta.append(el("span", null, `[${c.n}]`));
-      meta.append(el("span", ok ? "ok" : "bad", ok ? "✓ found word-for-word" : "✗ not found"));
-      meta.append(el("span", null, `${c.ticker} · Item ${c.item_key} · 10-K filed ${c.filing_date}`));
-      if (c.source_url) {
-        const a = el("a", null, "SEC filing ↗");
-        a.href = c.source_url; a.target = "_blank"; a.rel = "noopener";
-        meta.append(a);
-      }
-      box.append(meta);
-      return box;
-    }
-
-    function renderAnswer(item) {
-      answerEl.replaceChildren();
-      const card = el("div", "answer");
-      card.append(el("div", "q", `${item.ticker} · ${item.question}`));
-      const a = el("p", "a");
-      // Show [n] markers as small superscripts; the text itself stays text.
-      item.answer.split(/(\[\d+\])/).forEach((part) => {
-        a.append(/^\[\d+\]$/.test(part) ? el("sup", null, part) : document.createTextNode(part));
-      });
-      card.append(a);
-      item.citations.forEach((c) => card.append(renderCitation(c, true)));
-      answerEl.append(card);
-    }
-
-    fetch("sample_answers.json")
-      .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then((data) => {
-        chipsEl.replaceChildren();
-        data.answers.forEach((item, i) => {
-          const chip = el("button", "ask-chip");
-          chip.type = "button";
-          chip.append(el("span", "tk", item.ticker), document.createTextNode(item.question));
-          chip.addEventListener("click", () => {
-            chipsEl.querySelectorAll(".ask-chip").forEach((b) => b.classList.remove("active"));
-            chip.classList.add("active");
-            renderAnswer(item);
-          });
-          chipsEl.append(chip);
-          if (i === 0) chip.click();
-        });
-      })
-      .catch(() => {
-        chipsEl.replaceChildren(el("span", "status", "Sample answers aren't published yet. You can ask your own questions in Claude with the search_filings and verify_quote tools below."));
-        noteEl.hidden = true;
-      });
-
-    // ---------- Check a quote ----------
-    const form = document.getElementById("verify-form");
-    const tickerSel = document.getElementById("verify-ticker");
-    const quoteEl = document.getElementById("verify-quote");
-    const btn = document.getElementById("verify-btn");
-    const resultEl = document.getElementById("verify-result");
-
-    fetch(`${API_BASE}/tickers`).then((r) => r.json()).then((tickers) => {
-      tickers.forEach((t) => { const o = el("option", null, t); o.value = t; tickerSel.append(o); });
-    }).catch(() => {});
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const ticker = tickerSel.value, quote = quoteEl.value.trim();
-      if (!ticker || !quote) {
-        resultEl.replaceChildren(el("div", "status", "Pick a company and paste a quote first."));
-        return;
-      }
-      btn.disabled = true;
-      resultEl.replaceChildren(el("div", "status", "Checking..."));
-      const slow = setTimeout(() => {
-        resultEl.replaceChildren(el("div", "status", "Waking up the API (free-tier server, can take up to a minute)..."));
-      }, 5000);
-      try {
-        const params = new URLSearchParams({ ticker, quote });
-        const r = await fetch(`${API_BASE}/verify?${params}`);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const res = await r.json();
-        resultEl.replaceChildren();
-        if (res.verified) {
-          res.matches.forEach((m) => {
-            const box = renderCitation({ ...m, quote: m.context, n: null }, true);
-            resultEl.append(box);
-          });
-        } else {
-          resultEl.append(el("div", "cite", null));
-          resultEl.firstChild.append(el("div", "meta"));
-          resultEl.firstChild.firstChild.append(el("span", "bad", `✗ ${res.reason}`));
-        }
-      } catch (err) {
-        resultEl.replaceChildren(el("div", "error", `Couldn't check right now: ${err.message}`));
-      } finally {
-        clearTimeout(slow);
-        btn.disabled = false;
-      }
-    });
-  }
-</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="/assets/site.js" defer></script>
 </body>
 </html>

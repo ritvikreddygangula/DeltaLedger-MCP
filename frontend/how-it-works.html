@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How it works: the Delta Ledger case study</title>
+<meta name="description" content="The architecture, decisions, evals and costs behind Delta Ledger: 10-K diffing, verified quotes, hybrid search and a cost ledger.">
+<link rel="canonical" href="https://materiality-engine.vercel.app/how-it-works.html">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How Delta Ledger works">
+<meta property="og:description" content="The architecture, the decisions, the evals and the bill.">
+<meta property="og:url" content="https://materiality-engine.vercel.app/how-it-works.html">
+<meta property="og:image" content="https://materiality-engine.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How Delta Ledger works">
+<meta name="twitter:description" content="The architecture, the decisions, the evals and the bill.">
+<meta name="twitter:image" content="https://materiality-engine.vercel.app/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<script>(function(){var d=document.documentElement;try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")d.setAttribute("data-theme",t)}catch(e){}if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){if(!d.classList.contains("motion-ready"))d.classList.remove("js-motion")},6000)}})();</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="frame">
+  <a class="brand" href="/" aria-label="Delta Ledger, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</a>
+  <nav class="nav" aria-label="Primary">
+    <a class="ul keep" href="/how-it-works.html" aria-current="page">How it works</a>
+    <a class="ul" href="/#live">Live findings</a>
+    <a class="ul" href="/#prove">Prove it</a>
+    <a class="ul" href="/#connect">Connect</a>
+    <a class="ul keep" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+    <button class="theme" id="theme-btn" type="button" aria-pressed="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="case-hero" aria-labelledby="case-title">
+    <div class="wrap">
+      <h1 id="case-title" data-reveal>An AI analyst that has to show its work.</h1>
+      <p class="lede" data-reveal>Two 10-Ks, hundreds of pages each. It finds what changed, says why it matters, and never shows a quote it can't prove.</p>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="arch-title" style="padding-top:0">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">01</span>
+      <h2 id="arch-title" data-reveal>The architecture</h2>
+      <p class="lede" data-reveal>Heavy work runs offline. Visitors never trigger a model bill.</p>
+      <div class="arch" role="img" aria-label="Architecture: SEC EDGAR to pipeline to Supabase Postgres to Render API to this website and MCP clients">
+        <div class="lane"><b>Build, offline</b><div class="stations"><span class="st">SEC EDGAR<small>two newest 10-Ks</small></span><span class="to">→</span><span class="st">Align + diff<small>embeddings, difflib</small></span><span class="to">→</span><span class="st red">Classify + verify<small>gpt-5.4-mini via OpenRouter</small></span><span class="to">→</span><span class="st blue">Chunk + embed<small>3,374 passages</small></span></div></div>
+        <div class="lane"><b>Store</b><div class="stations"><span class="st">Supabase Postgres<small>filings, findings, llm_calls</small></span><span class="st blue">pgvector + full-text<small>chunks table</small></span></div></div>
+        <div class="lane"><b>Serve</b><div class="stations"><span class="st">FastAPI REST<small>/api/*</small></span><span class="st">MCP server<small>5 tools</small></span><span class="to">on</span><span class="st">Render<small>one uvicorn app</small></span></div></div>
+        <div class="lane"><b>Show</b><div class="stations"><span class="st">This site<small>Vercel, static</small></span><span class="st">Claude and other MCP clients</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="dec-title" style="padding-top:0">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">02</span>
+      <h2 id="dec-title" data-reveal>Eight decisions</h2>
+      <div class="decisions">
+        <details class="dec"><summary><h3>Prove quotes with code</h3><span class="one">No quote ships unless it's in the filing.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>Every quote is checked as a substring of the filing, with whitespace, curly quotes and dashes folded. Only quotes that pass reach the second, skeptical model. 169 of 236 findings are proven; the rest are shown as unproven, never hidden.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/quotes.py">src/quotes.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Diff first, then pay for tokens</h3><span class="one">The model reads the edit, not the 10-K.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>Sections are paired across years by meaning, then a line diff keeps only what changed plus two lines of context. Results are cached by a hash of their inputs, so an unchanged rerun costs nothing.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/agents/diffing.py">diffing.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Measure accuracy on real filings</h3><span class="one">94% precision, 94% recall.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>A golden set of 6 real 10-K pairs, 24 hand-labelled section judgments, against free baselines that flag every section or flag by diff size.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/EVAL_REPORT.md">EVAL_REPORT.md <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Price every model call</h3><span class="one">A ledger of tokens and exact dollars.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>Every chat and embedding call goes through one OpenRouter client and lands in llm_calls with tokens, cost, provider and errors. It caught a run where half the calls were silently rate-limited.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/llm/client.py">llm/client.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Overlap chunks by exactly 500</h3><span class="one">Proving a quote is one SQL call.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>Passages are 2,400 characters and overlap by exactly 500, so any quote up to 500 characters sits inside one passage. A property test checks 300 random substrings.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/rag/chunking.py">chunking.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Search by meaning and keyword</h3><span class="one">Two rankings, fused.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>pgvector cosine distance and Postgres full-text rank, merged with reciprocal rank fusion in one statement. Ignoring company-wide words (the company's own name) took keyword hits from 21% to 46%.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/rag/search.py">search.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Return passages, not answers</h3><span class="one">The asker's model writes the answer.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>search_filings returns sources; verify_quote proves them for free. The server's only model call is one query embedding, capped at 2,000 a day, falling back to keyword search.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/api/mcp_server.py">mcp_server.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Three free services, not five on AWS</h3><span class="one">Supabase, Render, Vercel.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>It started on Lambda, API Gateway, S3 and CloudFront with an export step. One database is now the source of truth, and responses were checked byte for byte before the switch.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/render.yaml">render.yaml <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="eval-title" style="padding-top:0">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">03</span>
+      <h2 id="eval-title" data-reveal>The numbers</h2>
+      <div class="table-wrap">
+        <table>
+          <caption class="vh">Retrieval eval on 24 questions</caption>
+          <thead><tr><th scope="col">Search mode</th><th scope="col">Right passage in top 5</th><th scope="col">Questions in the filing's words</th><th scope="col">Reworded questions</th><th scope="col">MRR</th></tr></thead>
+          <tbody>
+            <tr><td>Meaning only (vector)</td><td class="n">46%</td><td class="n">50%</td><td class="n">42%</td><td class="n">0.23</td></tr>
+            <tr><td>Keyword only</td><td class="n">46%</td><td class="n">67%</td><td class="n">25%</td><td class="n">0.24</td></tr>
+            <tr><td><b>Hybrid (both, fused)</b></td><td class="n">50%</td><td class="n">58%</td><td class="n">42%</td><td class="n">0.31</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption class="vh">Who pays for what</caption>
+          <thead><tr><th scope="col">Action</th><th scope="col">Cost</th><th scope="col">Paid by</th></tr></thead>
+          <tbody>
+            <tr><td>Visiting this site, sample answers, checking a quote</td><td class="n">$0</td><td>nobody</td></tr>
+            <tr><td>An MCP search (one query embedding)</td><td class="n">≈ $0.0000002</td><td>the owner, capped at 2,000 a day</td></tr>
+            <tr><td>The answer written from the passages</td><td class="n">their model</td><td>the asker</td></tr>
+            <tr><td>Embedding all 3,374 passages, once</td><td class="n">≈ $0.05</td><td>the owner</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="lede" style="margin-top:40px"><a class="ul" href="/#prove">Try the quote checker <span class="arrow" aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="word" aria-label="Delta Ledger"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</p>
+  <div class="foot__row">
+    <p>Built by Ritvik Reddy Gangula. Not investment advice.</p>
+    <nav aria-label="Footer">
+      <a class="ul" href="/">Home</a>
+      <a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">Source on GitHub</a>
+      <a class="ul" href="https://materiality-engine-api.onrender.com/api/health" rel="noopener">API status</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>
