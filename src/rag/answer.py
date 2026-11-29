@@ -27,17 +27,18 @@ MAX_OUTPUT_TOKENS = 4000
 TOP_K = 6
 NOT_ANSWERED = "The filings don't clearly answer this."
 
-# Written against the stored filings (each topic was checked to appear in the
-# company's 10-K text before it was added here).
+# Written against the stored filings: each topic appears in the company's
+# 10-K text, and keyword search alone already ranks an answering passage
+# first for each (checked against the stored chunks).
 SAMPLE_QUESTIONS = [
     {"question": "Is Nike worried about tariffs?", "ticker": "NKE"},
     {"question": "Where does Johnson & Johnson's talc litigation stand?", "ticker": "JNJ"},
     {"question": "What is the Justice Department's case against Live Nation about?", "ticker": "LYV"},
-    {"question": "How much is Microsoft spending on datacenters for AI?", "ticker": "MSFT"},
-    {"question": "How do currency swings affect Coca-Cola's results?", "ticker": "KO"},
+    {"question": "What is Microsoft's partnership with OpenAI?", "ticker": "MSFT"},
+    {"question": "What did Coca-Cola agree to pay for fairlife?", "ticker": "KO"},
     {"question": "What did Home Depot get from buying SRS?", "ticker": "HD"},
     {"question": "What cybersecurity risks does JPMorgan Chase describe?", "ticker": "JPM"},
-    {"question": "How are tariffs affecting Procter & Gamble's costs?", "ticker": "PG"},
+    {"question": "How has the war in Ukraine affected Procter & Gamble?", "ticker": "PG"},
 ]
 
 SYSTEM_PROMPT = """You answer questions about a company's SEC 10-K filing using \
@@ -84,8 +85,12 @@ def _keep_proven(answer: str, citations: list[_Citation], passages: list[dict]) 
             "filing_date": p["filing_date"], "item_key": p["item_key"], "source_url": p["source_url"],
         })
 
+    # Models often put markers after the period ("claim. [1][2] Next...").
+    # Move them before it so splitting on sentence ends keeps each marker
+    # with the sentence it cites.
+    answer = re.sub(r"([.!?])((?:\s*\[\d+\])+)", r"\2\1", answer.strip())
     sentences = []
-    for sentence in re.split(r"(?<=[.!?])\s+", answer.strip()):
+    for sentence in re.split(r"(?<=[.!?])\s+", answer):
         markers = [int(m) for m in re.findall(r"\[(\d+)\]", sentence)]
         if not any(m in renumber for m in markers):
             continue

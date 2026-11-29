@@ -130,3 +130,21 @@ def test_build_sample_answers_writes_the_site_json(pg_conn, tmp_path, monkeypatc
     assert set(data) == {"generated_at", "cost_usd", "answers"}
     assert data["cost_usd"] == 0.0004
     assert data["answers"][0]["citations"][0]["n"] == 1
+
+
+def test_markers_after_the_period_stay_with_their_sentence(pg_conn):
+    # Real failure from the first sample-answer run: the model wrote
+    # "sentence. [1][2] Next sentence." Splitting after the period moved
+    # [1][2] onto the next sentence, which dropped the first one and
+    # misattributed the citations.
+    ids = _corpus(pg_conn)
+    client = _StubClient(
+        "Tariffs will raise costs. [1][2] Weather matters too. [2]",
+        [(ids[TARIFF], "a material gross incremental increase"),
+         (ids[WEATHER], "Unseasonal weather can reduce demand")],
+    )
+
+    out = _ask(pg_conn, client)
+
+    assert out["answer"] == "Tariffs will raise costs [1] [2]. Weather matters too [2]."
+    assert [c["n"] for c in out["citations"]] == [1, 2]
