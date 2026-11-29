@@ -10,7 +10,11 @@ Usage: uv run python -m src.eval.run_eval
 
 from __future__ import annotations
 
+import os
+import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -19,6 +23,8 @@ from dotenv import load_dotenv
 from ..agents.graph import build_graph
 from ..agents.verifier import VerifiedFinding
 from ..llm.ledger import CostLedger, CostSummary
+from ..storage.db import get_connection, init_db
+from ..storage.llm_ledger import make_postgres_sink
 from .baselines import always_flag, flag_by_diff_size, score_baseline
 from .golden_set import GoldenSetCase, load_golden_set
 from .scoring import EvalReport, SectionScore, aggregate_scores, score_case
@@ -70,19 +76,32 @@ KNOWN_LIMITATIONS = """## Known limitations
 """
 
 
+@contextmanager
+def _case_ledger(run_id: str | None, run_label: str):
+    """An in-memory CostLedger that, when DATABASE_URL is set, also writes
+    every call to the llm_calls table. Each case gets its own connection,
+    since cases run concurrently."""
+    if run_id is None or not os.environ.get("DATABASE_URL"):
+        yield CostLedger()
+        return
+    with get_connection() as conn:
+        init_db(conn)
+        yield CostLedger(persist=make_postgres_sink(conn, run_id=run_id, run_label=run_label))
+
+
 def run_case(
-    case: GoldenSetCase,
+    case: GoldenSetCase, run_id: str | None = None,
 ) -> tuple[list[SectionScore], list[VerifiedFinding], CostSummary]:
     # No LLM cache here on purpose: every eval run measures the model as it
     # is today, and its cost, rather than replaying earlier answers.
-    ledger = CostLedger()
-    graph = build_graph(on_usage=ledger)
-    result = graph.invoke(
-        {
-            "older_sections": case.older_filing["sections"],
-            "newer_sections": case.newer_filing["sections"],
-        }
-    )
+    with _case_ledger(run_id, f"eval:{case.ticker}") as ledger:
+        graph = build_graph(on_usage=ledger)
+        result = graph.invoke(
+            {
+                "older_sections": case.older_filing["sections"],
+                "newer_sections": case.newer_filing["sections"],
+            }
+        )
     verified_findings = result["verified_findings"]
     return score_case(case.ground_truth, verified_findings), verified_findings, ledger.totals()
 
@@ -126,7 +145,9 @@ def run_eval(
         # executor.map preserves input order in its output regardless of
         # which case finishes first, so zip(cases, ...) still pairs each
         # case with its own results correctly.
-        results = list(executor.map(run_case, cases))
+        # One run id for the whole eval, so its rows group together in
+        # llm_calls (one row per case via the eval:<TICKER> label).
+        results = list(executor.map(partial(run_case, run_id=uuid.uuid4().hex), cases))
     case_scores = [(case, scores) for case, (scores, _, _) in zip(cases, results)]
     case_costs = [(case, cost) for case, (_, _, cost) in zip(cases, results)]
     all_scores = [score for _, scores in case_scores for score in scores]
