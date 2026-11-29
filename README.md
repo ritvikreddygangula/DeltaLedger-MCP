@@ -37,7 +37,7 @@ The API runs on Render's free tier, which sleeps after 15 idle minutes, so the f
 
 ```
 SEC EDGAR ──> ingest_ticker ──> run_pipeline (align → classify → verify) ──┐
-              (local CLI)         (local CLI, OpenRouter + OpenAI embeds)   │ writes
+              (local CLI)         (local CLI, LLMs via OpenRouter)          │ writes
                                                                             ▼
                                                      Supabase Postgres (one database)
                                                                             │ reads
@@ -50,7 +50,7 @@ SEC EDGAR ──> ingest_ticker ──> run_pipeline (align → classify → ver
 - **One database, no sync step.** The pipeline writes filings, sections, findings, its LLM cache, and a per-call cost ledger to Postgres. The API reads the same tables. Findings are append-only (every pipeline run is kept as an audit trail), and the API serves the latest run.
 - **Read-only serving.** Public requests never trigger ingestion or LLM calls. Coverage only grows through the CLI scripts.
 - **Locked down by default.** Supabase exposes every `public` table over its auto-generated REST API to anyone holding the project's anon key, so every table has row-level security enabled with no policies. The server connects as the table owner and bypasses RLS.
-- **Model access through OpenRouter.** Classify and verify go through one provider layer (`src/llm/client.py`) on OpenRouter's OpenAI-compatible API, so trying another vendor's model is a model-id change, not a new SDK. Embeddings stay on OpenAI directly (`text-embedding-3-small`), since they cost a fraction of a cent per filing.
+- **Model access through OpenRouter.** Classify and verify go through one provider layer (`src/llm/client.py`) on OpenRouter's OpenAI-compatible API, so trying another vendor's model is a model-id change, not a new SDK. Embeddings use the same client: OpenAI's `text-embedding-3-small` served through OpenRouter, so one key pays for everything.
 - **Cost is measured, not estimated.** Every chat call's tokens (including reasoning tokens) and the exact dollar cost OpenRouter reports go into an `llm_calls` table, tagged by run, stage and section. Failed calls are recorded too. `scripts/cost_report.py` shows where the money went, and the eval report has a cost-per-filing-pair column.
 - **Why this stack.** It previously ran on AWS (Lambda + API Gateway via SAM, S3 + CloudFront, plus an S3 export step between the pipeline and the API). That was a lot of infrastructure for a read-only API over a few hundred rows. Supabase + Render + Vercel replaced it with three free-tier services and one source of truth. It also puts the data in Postgres, where pgvector is one `CREATE EXTENSION` away.
 
@@ -67,8 +67,7 @@ cp .env.example .env
 
 Fill in your own `.env`:
 
-- `OPENROUTER_API_KEY`: yours ([openrouter.ai/keys](https://openrouter.ai/keys)). The classify and verify calls in every analysis run bill to it.
-- `OPENAI_API_KEY`: yours. Only used for embeddings, a fraction of a cent per company.
+- `OPENROUTER_API_KEY`: yours ([openrouter.ai/keys](https://openrouter.ai/keys)). The only model key needed: every LLM and embedding call bills to it.
 - `EDGAR_USER_AGENT`: SEC EDGAR requires an identifying string on every request, e.g. `"Your Name your@email.com"`.
 - `DATABASE_URL`: any Postgres. A free Supabase project works (use its **Session pooler** connection string), or a local one:
   ```bash

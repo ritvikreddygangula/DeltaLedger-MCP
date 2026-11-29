@@ -68,7 +68,8 @@ def test_get_embeddings_sends_correct_model_and_input():
     get_embeddings(["hello"], client=client)
 
     call = client.embeddings.calls[0]
-    assert call["model"] == "text-embedding-3-small"
+    # OpenAI's model, served through OpenRouter (same vectors, one API key).
+    assert call["model"] == "openai/text-embedding-3-small"
     assert call["input"] == ["hello"]
 
 
@@ -107,3 +108,12 @@ def test_short_text_is_not_truncated():
     get_embeddings(["short text"], client=client)
 
     assert client.embeddings.calls[0]["input"][0] == "short text"
+
+
+def test_default_client_is_the_openrouter_client(monkeypatch):
+    import src.embeddings.openai_client as module
+
+    stub = _StubOpenAIClient(vectors_by_input={"hello": [0.5]})
+    monkeypatch.setattr(module, "get_client", lambda: stub)
+
+    assert get_embeddings(["hello"]) == [[0.5]]

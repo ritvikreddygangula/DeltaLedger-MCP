@@ -3,9 +3,8 @@
 Classify and verify both go through OpenRouter, an OpenAI-compatible
 gateway in front of many model vendors. Swapping the model a stage uses is
 then a model-id change ("openai/gpt-5.4-mini" to some other vendor's
-model), not a new SDK. Embeddings stay on OpenAI directly (see
-src/embeddings/openai_client.py): they cost a fraction of a cent per filing,
-and changing them would change every alignment score.
+model), not a new SDK. Embeddings (src/embeddings/openai_client.py) use the
+same client, so one OpenRouter key pays for everything.
 
 Every call returns an LLMUsage record carrying the exact dollar cost
 OpenRouter reports for that generation, so cost is measured rather than
