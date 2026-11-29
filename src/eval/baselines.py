@@ -1,5 +1,5 @@
 """Mechanical, no-LLM baselines scored against the same golden set as the
-real pipeline -- see docs/BASELINE_EVAL_SPEC.md. Exists to prove the
+real pipeline. Exists to prove the
 classifier is earning its cost against something dumb and free, not just to
 report the pipeline's own precision/recall in isolation.
 

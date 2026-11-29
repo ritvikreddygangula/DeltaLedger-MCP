@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  workflow_dispatch: # lets `eval` (real, billed OpenAI calls) be run on demand
+  workflow_dispatch: # lets `eval` (real, billed OpenRouter calls) be run on demand
 
 jobs:
   test:
@@ -80,9 +80,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: test
     # Manual only (Actions tab -> Run workflow) -- never runs automatically
-    # on push or PR. Makes real, billed OpenAI calls (classify/verify, plus
-    # Ragas's own judge-model scoring on top), so it only runs when you
-    # explicitly ask for it and are willing to spend on it. The free,
+    # on push or PR. Makes real, billed OpenRouter calls (embed, classify,
+    # verify, plus Ragas's own judge-model scoring), so it only runs when
+    # you explicitly ask for it and are willing to spend on it. The free,
     # no-LLM baseline comparison (tests/eval/test_baseline_eval.py) still
     # runs on every push as part of the `test` job above -- that's the
     # always-on regression signal now.
@@ -96,15 +96,14 @@ jobs:
       - name: Set up Python
         run: uv python install
 
-      # --group eval on top of the default groups (dev, pipeline) --
-      # ragas isn't in default-groups (see docs/RAGAS_EVAL_SPEC.md: it's
-      # real weight -- transitive langchain/datasets/pandas deps -- with
-      # nothing to do with the deployed Lambda or normal dev work), but
-      # this job's own test now asserts a faithfulness floor and needs it.
+      # --group eval on top of the default groups (dev, pipeline). ragas
+      # isn't in default-groups: it's real weight (transitive langchain,
+      # datasets and pandas deps) with nothing to do with the deployed API
+      # or normal dev work, but this job asserts a faithfulness floor.
       - name: Install dependencies
         run: uv sync --group eval
 
       - name: Run eval harness against golden set
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: uv run pytest -m eval -v

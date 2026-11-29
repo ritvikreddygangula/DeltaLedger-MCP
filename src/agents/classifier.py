@@ -4,12 +4,9 @@ from typing import Literal
 from openai import OpenAI
 from pydantic import BaseModel
 
-from ..observability import get_logger, log_event
-from ._llm_utils import call_responses_parse, log_usage
+from ..llm.client import UsageSink, get_client, structured_completion
 from .aligner import SectionAlignment
 from .diffing import diff_sections
-
-logger = get_logger(__name__)
 
 FindingCategory = Literal[
     "new_risk_factor",
@@ -22,9 +19,12 @@ FindingCategory = Literal[
 ]
 MaterialityTier = Literal["high", "medium", "low"]
 
-DEFAULT_CHAT_MODEL = "gpt-5.4-mini"
+DEFAULT_CHAT_MODEL = "openai/gpt-5.4-mini"  # OpenRouter model id
 DEFAULT_REASONING_EFFORT = "low"
 PROMPT_VERSION = "v1"
+# Output budget, reasoning tokens included. A brand-new Item 1A can yield a
+# long findings list; truncation past this degrades to zero findings.
+MAX_OUTPUT_TOKENS = 16_000
 
 
 @dataclass(frozen=True)
@@ -113,35 +113,30 @@ def classify_alignment(
     client: OpenAI | None = None,
     model: str = DEFAULT_CHAT_MODEL,
     reasoning_effort: str = DEFAULT_REASONING_EFFORT,
+    on_usage: UsageSink | None = None,
 ) -> list[Finding]:
-    client = client or OpenAI()
     item_key = (alignment.older_section or alignment.newer_section)["item_key"]
+    result = structured_completion(
+        client or get_client(),
+        model=model,
+        system=SYSTEM_PROMPT,
+        user=_build_user_prompt(alignment),
+        schema=_ClassificationSchema,
+        reasoning_effort=reasoning_effort,
+        max_tokens=MAX_OUTPUT_TOKENS,
+        stage="classify",
+        item_key=item_key,
+    )
+    if on_usage is not None:
+        on_usage(result.usage)
 
-    try:
-        response = call_responses_parse(
-            client,
-            model=model,
-            input=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": _build_user_prompt(alignment)},
-            ],
-            text_format=_ClassificationSchema,
-            reasoning={"effort": reasoning_effort},
-        )
-        parsed = response.output_parsed
-        log_usage(logger, "openai_call", response, stage="classify", model=model, item_key=item_key)
-    except Exception:
-        # The SDK can raise a validation error (not just return output_parsed
-        # = None) when the model's output is truncated mid-JSON -- a real,
-        # if infrequent, LLM API characteristic no prompt fully prevents.
-        # Degrade to zero findings for this alignment rather than crashing
-        # the whole pipeline run.
-        parsed = None
-        log_event(logger, "openai_call_failed", stage="classify", model=model, item_key=item_key)
-
-    if parsed is None:
+    # A failed call (exhausted retries, truncated JSON, refusal) comes back
+    # as parsed=None. Degrade to zero findings for this alignment rather
+    # than crashing the whole pipeline run; the usage record marks it
+    # failed, so it is visible in the cost ledger and logs, not silent.
+    if result.parsed is None:
         return []
     return [
         Finding(item_key=item_key, **finding.model_dump())
-        for finding in parsed.findings
+        for finding in result.parsed.findings
     ]

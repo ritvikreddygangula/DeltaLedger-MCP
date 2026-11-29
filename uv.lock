@@ -1279,6 +1279,7 @@ dev = [
 ]
 eval = [
     { name = "langchain-community" },
+    { name = "langchain-openai" },
     { name = "pillow" },
     { name = "ragas" },
 ]
@@ -1314,6 +1315,7 @@ dev = [
 ]
 eval = [
     { name = "langchain-community", specifier = "==0.3.31" },
+    { name = "langchain-openai", specifier = "==1.6.6" },
     { name = "pillow", specifier = ">=12.3.0" },
     { name = "ragas", specifier = "==0.3.1" },
 ]

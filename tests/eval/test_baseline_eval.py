@@ -1,8 +1,7 @@
 """Runs the free, no-LLM baselines against the real golden set. Unlike
-run_eval() (see test_golden_set_eval.py), this makes zero OpenAI calls, so
+run_eval() (see test_golden_set_eval.py), this makes zero LLM calls, so
 it's part of the default `uv run pytest` run on every push -- not gated
-behind a marker or a manually-triggered workflow. See
-docs/BASELINE_EVAL_SPEC.md.
+behind a marker or a manually-triggered workflow.
 """
 
 from src.eval.run_eval import run_baseline_eval

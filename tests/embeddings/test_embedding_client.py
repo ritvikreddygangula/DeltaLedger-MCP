@@ -1,6 +1,6 @@
 import tiktoken
 
-from src.embeddings.openai_client import MAX_INPUT_TOKENS, get_embeddings
+from src.embeddings.client import MAX_INPUT_TOKENS, get_embeddings
 
 
 class _StubEmbeddingData:
@@ -28,7 +28,7 @@ class _StubEmbeddings:
         return _StubEmbeddingResponse(data)
 
 
-class _StubOpenAIClient:
+class _StubEmbeddingClient:
     def __init__(self, vectors_by_input):
         self.embeddings = _StubEmbeddings(vectors_by_input)
 
@@ -53,7 +53,7 @@ class _RecordingClient:
 
 
 def test_get_embeddings_returns_vectors_in_input_order():
-    client = _StubOpenAIClient(
+    client = _StubEmbeddingClient(
         vectors_by_input={"hello": [0.1, 0.2], "world": [0.3, 0.4]}
     )
 
@@ -63,19 +63,20 @@ def test_get_embeddings_returns_vectors_in_input_order():
 
 
 def test_get_embeddings_sends_correct_model_and_input():
-    client = _StubOpenAIClient(vectors_by_input={"hello": [0.1, 0.2]})
+    client = _StubEmbeddingClient(vectors_by_input={"hello": [0.1, 0.2]})
 
     get_embeddings(["hello"], client=client)
 
     call = client.embeddings.calls[0]
-    assert call["model"] == "text-embedding-3-small"
+    # OpenAI's model, served through OpenRouter (same vectors, one API key).
+    assert call["model"] == "openai/text-embedding-3-small"
     assert call["input"] == ["hello"]
 
 
 def test_get_embeddings_reorders_by_response_index():
     # Simulate a response returning results out of input order -- the
     # function should still return vectors matching the ORIGINAL input order.
-    client = _StubOpenAIClient(vectors_by_input={"a": [1.0], "b": [2.0]})
+    client = _StubEmbeddingClient(vectors_by_input={"a": [1.0], "b": [2.0]})
     out_of_order_data = [
         _StubEmbeddingData([2.0], index=1),
         _StubEmbeddingData([1.0], index=0),
@@ -107,3 +108,65 @@ def test_short_text_is_not_truncated():
     get_embeddings(["short text"], client=client)
 
     assert client.embeddings.calls[0]["input"][0] == "short text"
+
+
+def test_default_client_is_the_openrouter_client(monkeypatch):
+    import src.embeddings.client as module
+
+    stub = _StubEmbeddingClient(vectors_by_input={"hello": [0.5]})
+    monkeypatch.setattr(module, "get_client", lambda: stub)
+
+    assert get_embeddings(["hello"]) == [[0.5]]
+
+
+class _UsageEmbeddings:
+    """Mimics OpenRouter's embeddings response: it reports the served model
+    without the "openai/" prefix, plus token usage and exact cost."""
+
+    def __init__(self, raises=None):
+        self._raises = raises
+
+    def create(self, model, input):
+        if self._raises:
+            raise self._raises
+        response = _StubEmbeddingResponse([_StubEmbeddingData([0.1], i) for i in range(len(input))])
+        response.model = "text-embedding-3-small"
+        response.provider = "OpenAI"
+        response.id = "gen-emb"
+        response.usage = type("U", (), {"prompt_tokens": 9, "cost": 1.8e-07})()
+        return response
+
+
+class _UsageClient:
+    def __init__(self, raises=None):
+        self.embeddings = _UsageEmbeddings(raises)
+
+
+def test_reports_one_usage_record_per_embedding_call():
+    seen = []
+
+    get_embeddings(["a", "b"], client=_UsageClient(), on_usage=seen.append)
+
+    assert len(seen) == 1
+    usage = seen[0]
+    assert usage.stage == "embed"
+    assert usage.model == "text-embedding-3-small"
+    assert usage.provider == "OpenAI"
+    assert usage.input_tokens == 9
+    assert usage.output_tokens is None  # embeddings produce no output tokens
+    assert usage.cost_usd == 1.8e-07
+    assert usage.succeeded is True
+    assert usage.generation_id == "gen-emb"
+
+
+def test_failed_embedding_call_is_recorded_and_still_raises():
+    import pytest
+
+    seen = []
+
+    with pytest.raises(RuntimeError, match="boom"):
+        get_embeddings(["a"], client=_UsageClient(raises=RuntimeError("boom")), on_usage=seen.append)
+
+    assert [(u.stage, u.succeeded, u.error, u.model) for u in seen] == [
+        ("embed", False, "RuntimeError", "text-embedding-3-small"),
+    ]

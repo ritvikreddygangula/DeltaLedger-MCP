@@ -48,9 +48,8 @@ def test_json_formatter_produces_valid_json_with_expected_shape():
 
 def test_timed_logs_duration_and_up_front_fields(caplog):
     logger = get_logger("test.timed")
-    with caplog.at_level(logging.INFO):
-        with timed(logger, "stage_ran", stage="align"):
-            pass
+    with caplog.at_level(logging.INFO), timed(logger, "stage_ran", stage="align"):
+        pass
 
     fields = caplog.records[0].fields
     assert fields["event"] == "stage_ran"
@@ -60,9 +59,8 @@ def test_timed_logs_duration_and_up_front_fields(caplog):
 
 def test_timed_merges_fields_added_during_the_block(caplog):
     logger = get_logger("test.timed2")
-    with caplog.at_level(logging.INFO):
-        with timed(logger, "stage_ran") as extra:
-            extra["item_count"] = 4
+    with caplog.at_level(logging.INFO), timed(logger, "stage_ran") as extra:
+        extra["item_count"] = 4
 
     fields = caplog.records[0].fields
     assert fields["item_count"] == 4
@@ -70,10 +68,8 @@ def test_timed_merges_fields_added_during_the_block(caplog):
 
 def test_timed_still_logs_when_the_block_raises(caplog):
     logger = get_logger("test.timed3")
-    with caplog.at_level(logging.INFO):
-        with pytest.raises(ValueError):
-            with timed(logger, "stage_ran"):
-                raise ValueError("boom")
+    with caplog.at_level(logging.INFO), pytest.raises(ValueError), timed(logger, "stage_ran"):
+        raise ValueError("boom")
 
     assert len(caplog.records) == 1
     assert caplog.records[0].fields["event"] == "stage_ran"

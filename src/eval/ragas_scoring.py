@@ -1,7 +1,8 @@
 """Ragas-based faithfulness and answer-correctness scoring, run alongside
 the existing precision/recall harness (scoring.py) over the same golden set
-and the same pipeline output -- see docs/RAGAS_EVAL_SPEC.md for the full
-rationale and the metric-to-data mapping this implements.
+and the same pipeline output. Faithfulness: is a finding's reasoning
+grounded in the diffed section text? Answer correctness: does it agree
+with the golden set's hand-written ground-truth note?
 
 Kept separate from scoring.py: different dependency footprint (the `eval`
 uv dependency group, not installed by default) and a different failure mode
@@ -9,15 +10,20 @@ uv dependency group, not installed by default) and a different failure mode
 pipeline run itself).
 """
 
+import os
 from dataclasses import dataclass
 
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from ragas import EvaluationDataset, SingleTurnSample, evaluate
-from ragas.llms import llm_factory
+from ragas.embeddings import LangchainEmbeddingsWrapper
+from ragas.llms import LangchainLLMWrapper
 from ragas.metrics import AnswerCorrectness, Faithfulness
 
 from ..agents.classifier import DEFAULT_CHAT_MODEL
 from ..agents.diffing import diff_sections
 from ..agents.verifier import VerifiedFinding
+from ..embeddings.client import DEFAULT_MODEL as DEFAULT_EMBEDDING_MODEL
+from ..llm.client import OPENROUTER_BASE_URL
 from .golden_set import GoldenSetCase
 
 
@@ -98,19 +104,22 @@ def score_with_ragas(samples: list[SingleTurnSample]) -> RagasReport:
     """Runs Ragas's faithfulness and answer-correctness metrics over
     `samples`, using the same chat model as the rest of the pipeline
     (DEFAULT_CHAT_MODEL) as the judge, for consistency and cost -- not
-    whatever model Ragas defaults to. Makes real, billed OpenAI calls; only
-    call this from the already `-m eval`-gated path, never from the default
-    test run.
+    whatever model Ragas defaults to. Answer correctness also needs an
+    embedding model; it gets the pipeline's own (text-embedding-3-small)
+    rather than Ragas's default ada-002. Both go through OpenRouter. Makes
+    real, billed calls; only call this from the already `-m eval`-gated
+    path, never from the default test run.
     """
     if not samples:
         return RagasReport(faithfulness=None, answer_correctness=None, n_samples=0)
 
     dataset = EvaluationDataset(samples=samples)
-    judge_llm = llm_factory(model=DEFAULT_CHAT_MODEL)
+    judge_llm, judge_embeddings = _openrouter_judge()
     result = evaluate(
         dataset,
         metrics=[Faithfulness(), AnswerCorrectness()],
         llm=judge_llm,
+        embeddings=judge_embeddings,
         show_progress=False,
     )
     df = result.to_pandas()
@@ -119,3 +128,20 @@ def score_with_ragas(samples: list[SingleTurnSample]) -> RagasReport:
         answer_correctness=float(df["answer_correctness"].mean()),
         n_samples=len(samples),
     )
+
+
+def _openrouter_judge() -> tuple[LangchainLLMWrapper, LangchainEmbeddingsWrapper]:
+    api_key = os.environ.get("OPENROUTER_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENROUTER_API_KEY is required for Ragas scoring")
+    llm = ChatOpenAI(model=DEFAULT_CHAT_MODEL, base_url=OPENROUTER_BASE_URL, api_key=api_key)
+    embeddings = OpenAIEmbeddings(
+        model=DEFAULT_EMBEDDING_MODEL,
+        base_url=OPENROUTER_BASE_URL,
+        api_key=api_key,
+        # Send plain strings. With this on, langchain pre-tokenizes inputs
+        # with tiktoken (which doesn't know OpenRouter's "openai/" model id)
+        # and sends token arrays.
+        check_embedding_ctx_length=False,
+    )
+    return LangchainLLMWrapper(llm), LangchainEmbeddingsWrapper(embeddings)

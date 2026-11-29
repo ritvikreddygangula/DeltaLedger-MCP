@@ -25,6 +25,7 @@ dev = [
 ]
 eval = [
     "langchain-community==0.3.31",
+    "langchain-openai==1.6.6",
     "pillow>=12.3.0",
     "ragas==0.3.1",
 ]
@@ -48,6 +49,6 @@ default-groups = ["dev", "pipeline"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 markers = [
-    "eval: real OpenAI calls against the golden set, excluded from the default run",
+    "eval: real, billed OpenRouter calls against the golden set, excluded from the default run",
 ]
 addopts = "-m 'not eval'"

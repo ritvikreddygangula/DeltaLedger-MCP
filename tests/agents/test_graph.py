@@ -10,14 +10,14 @@ def _section(item_key: str, body_text: str = "") -> dict:
 def _no_op_classify(alignment):
     """Fake classify_fn for tests that only care about earlier steps --
     must be passed explicitly everywhere, since build_graph's real default
-    would otherwise make a live OpenAI call the moment classify runs."""
+    would otherwise make a live LLM call the moment classify runs."""
     return []
 
 
 def _no_op_verify(findings, alignment):
     """Fake verify_fn (batched signature), same reasoning as
     _no_op_classify -- must be passed explicitly everywhere, since
-    build_graph's real default would otherwise make a live OpenAI call the
+    build_graph's real default would otherwise make a live LLM call the
     moment verify runs."""
     return [
         VerifiedFinding(
@@ -76,7 +76,7 @@ def test_graph_respects_custom_threshold():
     assert {a.status for a in result["alignments"]} == {"removed", "new"}
 
 
-def test_graph_never_imports_real_openai_client():
+def test_graph_never_calls_real_embeddings_when_faked():
     calls = []
 
     def fake_embed(texts: list[str]) -> list[list[float]]:
@@ -156,7 +156,7 @@ def test_classify_node_flattens_findings_across_multiple_alignments():
     assert {f.item_key for f in result["classifications"]} == {"1A", "3"}
 
 
-def test_graph_never_imports_real_openai_client_for_classify_either():
+def test_graph_never_calls_real_classifier_when_faked():
     def fake_embed(texts: list[str]) -> list[list[float]]:
         return [[1.0, 0.0] for _ in texts]
 
@@ -414,7 +414,7 @@ def test_no_cache_conn_means_no_caching_and_no_behavior_change():
     assert len(classify_calls) == 2  # no caching without a conn -- every call goes through
 
 
-def test_graph_never_imports_real_openai_client_for_verify_either():
+def test_graph_never_calls_real_verifier_when_faked():
     def fake_embed(texts: list[str]) -> list[list[float]]:
         return [[1.0, 0.0] for _ in texts]
 
@@ -504,3 +504,73 @@ def test_cache_hit_and_miss_are_logged(caplog):
 
     events = [r.fields["event"] for r in caplog.records if hasattr(r, "fields")]
     assert "llm_cache_hit" in events
+
+
+def test_on_usage_receives_every_real_classify_and_verify_call(monkeypatch):
+    # The default stages, not fakes, with only the network client stubbed:
+    # proves build_graph threads on_usage into both real stage functions.
+    from types import SimpleNamespace
+
+    import src.agents.classifier as classifier_module
+    import src.agents.verifier as verifier_module
+    from src.llm.ledger import CostLedger
+
+    def parse(**kwargs):
+        schema = kwargs["response_format"]
+        if "findings" in schema.model_fields:
+            parsed = schema(findings=[{
+                "category": "substantive_change", "tier": "high", "reasoning": "r",
+                "older_excerpt": "old risk", "newer_excerpt": "new risk",
+            }])
+        else:
+            parsed = schema(verifications=[{"confidence": 0.9, "final_tier": "high", "reasoning": "ok"}])
+        return SimpleNamespace(
+            id="gen", provider="OpenAI",
+            choices=[SimpleNamespace(message=SimpleNamespace(parsed=parsed))],
+            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, cost=0.002),
+        )
+
+    stub = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
+    monkeypatch.setattr(classifier_module, "get_client", lambda: stub)
+    monkeypatch.setattr(verifier_module, "get_client", lambda: stub)
+    ledger = CostLedger()
+
+    graph = build_graph(embed_fn=lambda texts: [[1.0, 0.0] for _ in texts], on_usage=ledger)
+    result = graph.invoke({
+        "older_sections": [_section("1A", "old risk")],
+        "newer_sections": [_section("1A", "new risk")],
+    })
+
+    assert len(result["verified_findings"]) == 1
+    assert [r.stage for r in ledger.records] == ["classify", "verify"]
+    assert ledger.totals().cost_usd == 0.004
+
+
+def test_on_usage_receives_the_default_embedding_calls(monkeypatch):
+    from types import SimpleNamespace
+
+    import src.embeddings.client as embeddings_module
+    from src.llm.ledger import CostLedger
+
+    def create(model, input):
+        return SimpleNamespace(
+            data=[SimpleNamespace(embedding=[1.0, 0.0], index=i) for i in range(len(input))],
+            model="text-embedding-3-small", provider="OpenAI", id="gen-emb",
+            usage=SimpleNamespace(prompt_tokens=7, cost=1e-07),
+        )
+
+    stub = SimpleNamespace(embeddings=SimpleNamespace(create=create))
+    monkeypatch.setattr(embeddings_module, "get_client", lambda: stub)
+    ledger = CostLedger()
+
+    graph = build_graph(classify_fn=_no_op_classify, verify_fn=_no_op_verify, on_usage=ledger)
+    graph.invoke({
+        "older_sections": [_section("1A", "old")],
+        "newer_sections": [_section("1A", "new")],
+    })
+
+    # One call for the older filing's sections, one for the newer filing's.
+    assert [(r.stage, r.model) for r in ledger.records] == [
+        ("embed", "text-embedding-3-small"),
+        ("embed", "text-embedding-3-small"),
+    ]

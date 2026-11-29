@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import psycopg
@@ -56,7 +56,7 @@ def upsert_filing(conn: psycopg.Connection, filing: FilingMetadata) -> int:
             filing.filing_date,
             filing.accession_number,
             filing.source_url,
-            datetime.now(timezone.utc),
+            datetime.now(UTC),
         ),
     ).fetchone()
     conn.commit()
@@ -129,7 +129,7 @@ def insert_findings(
                 vf.classifier_prompt_version,
                 vf.verifier_model,
                 vf.verifier_prompt_version,
-                datetime.now(timezone.utc),
+                datetime.now(UTC),
             )
             for vf in verified_findings
         ],

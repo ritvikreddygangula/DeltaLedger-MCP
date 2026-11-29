@@ -1,6 +1,6 @@
 """Finds candidate 10-K pairs for the eval golden set by cross-referencing
 SEC 8-K filings with high-signal item codes against a company's 10-K filing
-history. See docs/RAGAS_EVAL_SPEC.md for the full rationale.
+history.
 
 This is a discovery tool, not an auto-labeler: it surfaces candidates worth
 a human reading, it never writes directly into
@@ -22,9 +22,8 @@ from src.connectors.edgar import SUBMISSIONS_URL_TMPL, EDGARConnector
 
 # Chosen because they're rare and essentially never filed for routine
 # reasons, unlike 1.01/1.02 (material agreements -- filed constantly) or
-# 8.01 (catch-all "other events" -- could be anything). See
-# docs/RAGAS_EVAL_SPEC.md for why those three are deliberately excluded
-# from this first pass.
+# 8.01 (catch-all "other events" -- could be anything), which are
+# deliberately excluded from this first pass.
 TARGET_ITEM_CODES = {"1.03", "4.02", "1.05", "2.06", "3.01"}
 
 OUTPUT_PATH = Path(__file__).resolve().parent.parent / "data/golden_set_candidates.json"
