@@ -1,7 +1,8 @@
 """Ragas-based faithfulness and answer-correctness scoring, run alongside
 the existing precision/recall harness (scoring.py) over the same golden set
-and the same pipeline output -- see docs/RAGAS_EVAL_SPEC.md for the full
-rationale and the metric-to-data mapping this implements.
+and the same pipeline output. Faithfulness: is a finding's reasoning
+grounded in the diffed section text? Answer correctness: does it agree
+with the golden set's hand-written ground-truth note?
 
 Kept separate from scoring.py: different dependency footprint (the `eval`
 uv dependency group, not installed by default) and a different failure mode

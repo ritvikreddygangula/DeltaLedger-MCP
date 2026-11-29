@@ -15,7 +15,7 @@ from src.eval.run_eval import run_eval
 
 PRECISION_FLOOR = 0.4
 RECALL_FLOOR = 0.4
-# Not yet empirically tuned against a real run (see docs/RAGAS_EVAL_SPEC.md) --
+# Not yet empirically tuned against a real run --
 # matches PRECISION_FLOOR/RECALL_FLOOR's lenience for the same reason: a small
 # golden set and real LLM-judge variance mean this should only catch a real
 # regression, not ordinary fluctuation. Worth raising once EVAL_REPORT.md has

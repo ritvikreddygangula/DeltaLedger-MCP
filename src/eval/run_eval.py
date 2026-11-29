@@ -115,8 +115,7 @@ BASELINES = {
 def run_baseline_eval(golden_set_dir: Path = GOLDEN_SET_DIR) -> dict[str, EvalReport]:
     """Scores the mechanical, no-LLM baselines against the real golden set.
     Makes zero LLM calls -- unlike run_eval() below, safe to run in the
-    default `uv run pytest` job on every push, not just manually. See
-    docs/BASELINE_EVAL_SPEC.md.
+    default `uv run pytest` job on every push, not just manually.
     """
     cases = load_golden_set(golden_set_dir)
     return {
@@ -246,8 +245,7 @@ def format_report(
         "",
         "(`always_flag` predicts every evaluable section is material -- the floor."
         " `diff_size` predicts material only if the section's diff exceeds a size"
-        " threshold, no model call either. Neither costs anything to re-run. See"
-        " docs/BASELINE_EVAL_SPEC.md.)",
+        " threshold, no model call either. Neither costs anything to re-run.)",
         "",
         "## Confidence calibration",
         "",
@@ -269,7 +267,7 @@ def format_report(
         " the diffed section text the classifier saw, independent of and at finer"
         " grain than the Verifier's own verbatim-excerpt check. Answer correctness"
         " compares that reasoning against this golden set's hand-written ground-truth"
-        " note. See docs/RAGAS_EVAL_SPEC.md.)",
+        " note.)",
         "",
     ]
     if case_costs:
