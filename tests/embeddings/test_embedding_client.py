@@ -170,3 +170,21 @@ def test_failed_embedding_call_is_recorded_and_still_raises():
     assert [(u.stage, u.succeeded, u.error, u.model) for u in seen] == [
         ("embed", False, "RuntimeError", "text-embedding-3-small"),
     ]
+
+
+def test_short_texts_never_import_tiktoken():
+    # The deployed API embeds short search queries and doesn't install
+    # tiktoken, so it must only load for inputs that could exceed the limit.
+    import subprocess
+    import sys
+
+    code = (
+        "import sys\n"
+        "from types import SimpleNamespace as NS\n"
+        "from src.embeddings.client import get_embeddings\n"
+        "stub = NS(embeddings=NS(create=lambda model, input: NS(data=[NS(embedding=[0.1], index=0)])))\n"
+        "get_embeddings(['short query'], client=stub)\n"
+        "print('tiktoken' in sys.modules)\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "False"

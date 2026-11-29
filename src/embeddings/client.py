@@ -1,6 +1,5 @@
 import time
 
-import tiktoken
 from openai import OpenAI
 
 from ..llm.client import LLMUsage, UsageSink, _describe, get_client
@@ -16,6 +15,13 @@ MAX_INPUT_TOKENS = 8191
 
 
 def _truncate_to_token_limit(text: str, model: str) -> str:
+    # A token is at least one character, so text this short can't exceed the
+    # limit. Skipping tiktoken here keeps it out of the deployed API, which
+    # embeds short search queries and doesn't install it.
+    if len(text) <= MAX_INPUT_TOKENS:
+        return text
+    import tiktoken
+
     try:
         # tiktoken knows "text-embedding-3-small", not OpenRouter's
         # "openai/"-prefixed id.
