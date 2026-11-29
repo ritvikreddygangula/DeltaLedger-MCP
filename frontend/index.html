@@ -45,7 +45,7 @@
     <div class="hero__stage">
       <div>
         <h1 id="hero-title"><span class="l">Every change</span> <span class="l">in a <span class="nw">10&#8209;K</span>, redlined.</span> <span class="l">Every quote, proven.</span></h1>
-        <p class="lede">It reads two years of a company's SEC filings, has one model flag what changed and why it matters, has a second model audit that claim, and refuses to show any quote it can't find word for word in the filing.</p>
+        <p class="lede">One model flags what changed between two years of 10-Ks. A second audits it. No quote ships unless it's in the filing, word for word.</p>
         <div class="ctas">
           <a class="btn solid" href="#live">See live findings <span class="arrow" aria-hidden="true">→</span></a>
           <a class="btn" href="#prove">Check a quote yourself</a>
@@ -58,7 +58,7 @@
         <figcaption class="doc__head"><span><b>Johnson &amp; Johnson</b> · 10-K · Item 7, Liquidity</span><span>FY2024 → FY2025</span></figcaption>
         <p class="doc__text" id="redline">As of December <span class="edit" data-edit="0"><span class="o">29, 2024</span><span class="n">28, 2025</span></span>, the net debt position was <span class="edit" data-edit="1"><span class="o">$12.1 billion</span><span class="n">$27.8 billion</span></span> as compared to the prior year of <span class="edit" data-edit="2"><span class="o">$6.4 billion</span><span class="n">$12.1 billion</span></span>.<span class="caret" aria-hidden="true">‸</span></p>
         <div class="doc__foot">
-          <p class="note" id="note"><b>Flagged high.</b> “The liquidity section now shows a much larger debt position… This is important because it affects leverage, financial flexibility, and near-term capital allocation.” <span class="small">The classifier model</span></p>
+          <p class="note" id="note"><b>Flagged high.</b> “A much larger debt position… affects leverage and financial flexibility.” <span class="small">The classifier</span></p>
           <div class="stamp-wrap" id="stamp-wrap"><div class="stamp" id="stamp" role="img" aria-label="Verified word for word, confidence 91 percent"><span><span class="big">✓</span>Found word for word<br>conf. 0.91</span></div></div>
         </div>
         <div class="doc__cite"><span class="mono">finding #256</span><span class="mono">0000200406-26-000016</span><a class="ul" href="https://www.sec.gov/Archives/edgar/data/200406/000020040626000016/jnj-20251228.htm" rel="noopener">Read it on SEC.gov <span class="arrow" aria-hidden="true">↗</span></a></div>
@@ -70,7 +70,7 @@
     <div class="wrap">
       <span class="rail" aria-hidden="true">02</span>
       <h2 id="connect-title" data-reveal>Plug it into Claude.</h2>
-      <p class="lede" data-reveal>The same backend is an MCP server. Your model searches the filings and proves its own quotes.</p>
+      <p class="lede" data-reveal>Your model searches the filings and proves its own quotes.</p>
       <div class="connect">
         <div>
           <pre class="term" aria-label="Example terminal session"><span class="p">$</span> claude mcp add --transport http delta-ledger <span class="y mcp-url">https://materiality-engine-api.onrender.com/mcp</span>
@@ -80,14 +80,14 @@
 <span class="g">● verify_quote("…tariffs and trade policies…", "NKE")</span>
   ✓ found word for word, NKE 10-K Item 1A</pre>
           <button class="btn copy" type="button" id="copy-btn">Copy the command</button>
-          <p class="small" style="margin-top:10px">Example session, not a live embed. The free server can take up to a minute to wake.</p>
+          <p class="small" style="margin-top:10px">Example session. The free server may take a minute to wake.</p>
         </div>
         <dl class="tools">
-          <div><dt>list_tickers()</dt><dd>The companies with an analysis ready.</dd></div>
-          <div><dt>get_materiality_report(ticker)</dt><dd>Both filings and every finding: tier, reasoning, confidence and quotes.</dd></div>
-          <div><dt>get_finding_citation(finding_id)</dt><dd>One finding in full, with its source citation.</dd></div>
-          <div><dt>search_filings(query, ticker?)<span class="new">new</span></dt><dd>Meaning plus keyword search over the filing text. Returns passages with SEC links, never a made-up answer.</dd></div>
-          <div><dt>verify_quote(quote, ticker)<span class="new">new</span></dt><dd>Proves a sentence is word for word in the 10-K and says where. Free, no model call.</dd></div>
+          <div><dt>list_tickers()</dt><dd>Companies with an analysis.</dd></div>
+          <div><dt>get_materiality_report(ticker)</dt><dd>Every finding, with quotes.</dd></div>
+          <div><dt>get_finding_citation(finding_id)</dt><dd>One finding, fully cited.</dd></div>
+          <div><dt>search_filings(query, ticker?)<span class="new">new</span></dt><dd>Passages with SEC links. No made-up answers.</dd></div>
+          <div><dt>verify_quote(quote, ticker)<span class="new">new</span></dt><dd>Proves a quote, and where it is. Free.</dd></div>
         </dl>
       </div>
     </div>
@@ -96,20 +96,19 @@
   <section class="band" id="how" aria-labelledby="how-title">
     <div class="wrap">
       <span class="rail" aria-hidden="true">03</span>
-      <h2 id="how-title" data-reveal>Six passes, and the last one doesn't trust the others.</h2>
-      <p class="lede" data-reveal>A blackline is how lawyers compare two drafts. This builds one for each company's last two 10-Ks, then checks its own work.</p>
+      <h2 id="how-title" data-reveal>Six passes. The last one trusts no one.</h2>
       <div class="pipe" id="pipe">
         <div class="pipe__rule" aria-hidden="true"><i></i></div>
         <ol>
-          <li><h3>Fetch</h3><p>Pulls the company's two newest 10-Ks straight from SEC EDGAR.</p><span class="k">EDGAR · free</span></li>
-          <li><h3>Align</h3><p>Cuts out Items 1A, 3, 7 and 8 and pairs each with last year's by meaning.</p><span class="k">embeddings + Hungarian</span></li>
-          <li><h3>Diff</h3><p>Keeps only the lines that changed, so the model never pays to reread the rest.</p><span class="k">difflib, 2 lines context</span></li>
-          <li><h3>Classify</h3><p>A model names each material change, its category and tier, quoting both years.</p><span class="k">gpt-5.4-mini · OpenRouter</span></li>
-          <li><h3>Verify</h3><p>Every quote must appear verbatim in the filing. Then a skeptical second model audits the claim.</p><span class="k">verbatim check + auditor</span></li>
-          <li><h3>Publish</h3><p>Findings land in Postgres and are served by REST, MCP and this page.</p><span class="k">Supabase · Render · Vercel</span></li>
+          <li><h3>Fetch</h3><p>Two newest 10-Ks from EDGAR.</p><span class="k">EDGAR · free</span></li>
+          <li><h3>Align</h3><p>Pair sections across years.</p><span class="k">embeddings + Hungarian</span></li>
+          <li><h3>Diff</h3><p>Keep only what changed.</p><span class="k">difflib, 2 lines context</span></li>
+          <li><h3>Classify</h3><p>Name each material change.</p><span class="k">gpt-5.4-mini · OpenRouter</span></li>
+          <li><h3>Verify</h3><p>Prove every quote, then audit.</p><span class="k">verbatim check + auditor</span></li>
+          <li><h3>Publish</h3><p>Serve via REST, MCP, here.</p><span class="k">Supabase · Render · Vercel</span></li>
         </ol>
       </div>
-      <p class="lede" style="margin-top:44px"><a class="ul" href="/how-it-works.html">Read the full case study: architecture, evals and costs <span class="arrow" aria-hidden="true">→</span></a></p>
+      <p class="lede" style="margin-top:44px"><a class="ul" href="/how-it-works.html">Full case study: architecture, evals, costs <span class="arrow" aria-hidden="true">→</span></a></p>
     </div>
   </section>
 
@@ -117,7 +116,7 @@
     <div class="wrap">
       <span class="rail" aria-hidden="true">04</span>
       <h2 id="live-title" data-reveal>Live findings, straight from the API.</h2>
-      <p class="lede" data-reveal>Every company, its latest two 10-Ks and what changed between them. Open one to see the redlines and whether each quote was proven.</p>
+      <p class="lede" data-reveal>Open a company to see its redlines.</p>
       <div class="idx" id="index" aria-live="polite"><p class="idx__status" id="index-status">Loading companies…</p></div>
     </div>
   </section>
@@ -126,13 +125,13 @@
     <div class="wrap">
       <span class="rail" aria-hidden="true">05</span>
       <h2 id="prove-title" data-reveal>Don't trust it. Check it.</h2>
-      <p class="lede" data-reveal>Ask the filings a question and every sentence of the answer comes with its source. Or paste any sentence and see if it's really in the 10-K.</p>
+      <p class="lede" data-reveal>Every answer cites its source. Paste any sentence to test it.</p>
       <div class="prove">
         <div>
           <h3>Ask the filings</h3>
           <div class="qs" id="qs" role="group" aria-label="Sample questions"><span class="small">Loading sample questions…</span></div>
           <div class="answer" id="answer" aria-live="polite"></div>
-          <p class="small" id="ask-note" style="margin-top:14px">These answers were generated once, then every quote was checked against the filing. Clicking costs nothing. Ask your own over MCP.</p>
+          <p class="small" id="ask-note" style="margin-top:14px">Generated once, every quote checked. Free to click.</p>
         </div>
         <form class="check" id="check" novalidate>
           <h3>Check a quote</h3>
@@ -151,14 +150,14 @@
     <div class="wrap">
       <span class="rail" aria-hidden="true">06</span>
       <h2 id="numbers-title" data-reveal>Measured, not claimed.</h2>
-      <p class="lede" data-reveal>Every number here comes from a test or a query you can rerun from the repo.</p>
+      <p class="lede" data-reveal>From tests you can rerun.</p>
       <div class="nums">
-        <div class="num"><div class="v"><span data-count="94">94</span><sup>%</sup></div><p>precision on 24 hand-labelled section judgments</p></div>
-        <div class="num"><div class="v"><span data-count="94">94</span><sup>%</sup></div><p>recall on the same golden set of real 10-K pairs</p></div>
-        <div class="num red"><div class="v"><span data-count="236" id="n-findings">236</span></div><p>findings across 12 companies' latest 10-Ks</p></div>
-        <div class="num"><div class="v"><span data-count="169" id="n-verified">169</span></div><p>quotes proven word for word; the rest are flagged, not hidden</p></div>
-        <div class="num"><div class="v"><span data-count="50">50</span><sup>%</sup></div><p>of eval questions get the right passage in the top 5, up from 21% keyword-only</p></div>
-        <div class="num"><div class="v">$<span data-count="0">0</span></div><p>model cost per visit to this page; every paid call is priced in a ledger</p></div>
+        <div class="num"><div class="v"><span data-count="94">94</span><sup>%</sup></div><p>precision, 24 labelled calls</p></div>
+        <div class="num"><div class="v"><span data-count="94">94</span><sup>%</sup></div><p>recall, same golden set</p></div>
+        <div class="num red"><div class="v"><span data-count="236" id="n-findings">236</span></div><p>findings, 12 companies</p></div>
+        <div class="num"><div class="v"><span data-count="169" id="n-verified">169</span></div><p>quotes proven verbatim</p></div>
+        <div class="num"><div class="v"><span data-count="50">50</span><sup>%</sup></div><p>right passage in the top 5</p></div>
+        <div class="num"><div class="v">$<span data-count="0">0</span></div><p>model cost per visit</p></div>
       </div>
     </div>
   </section>
@@ -169,7 +168,7 @@
 <footer class="foot">
   <p class="word" aria-label="Delta Ledger"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</p>
   <div class="foot__row">
-    <p>Built by Ritvik Reddy Gangula. It surfaces what changed in SEC filings and why it might matter; it gives no investment advice.</p>
+    <p>Built by Ritvik Reddy Gangula. Not investment advice.</p>
     <nav aria-label="Footer">
       <a class="ul" href="/how-it-works.html">Case study</a>
       <a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">Source on GitHub</a>

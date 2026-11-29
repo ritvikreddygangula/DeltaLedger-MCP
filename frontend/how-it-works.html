@@ -42,15 +42,15 @@
   <section class="case-hero" aria-labelledby="case-title">
     <div class="wrap">
       <h1 id="case-title" data-reveal>An AI analyst that has to show its work.</h1>
-      <p class="lede" data-reveal>A 10-K runs hundreds of pages and changes a little every year. Reading two of them side by side is slow, and asking a model to do it invites confident, made-up quotes. This system finds what changed, says why it matters, and is built so that a quote it can't prove never reaches you.</p>
+      <p class="lede" data-reveal>Two 10-Ks, hundreds of pages each. It finds what changed, says why it matters, and never shows a quote it can't prove.</p>
     </div>
   </section>
 
   <section class="band" aria-labelledby="arch-title" style="padding-top:0">
     <div class="wrap">
-      <span class="rail" aria-hidden="true">§ 01</span>
+      <span class="rail" aria-hidden="true">01</span>
       <h2 id="arch-title" data-reveal>The architecture</h2>
-      <p class="lede" data-reveal>Heavy work runs offline on a laptop. The public site only reads results, so a visitor can never trigger a model bill.</p>
+      <p class="lede" data-reveal>Heavy work runs offline. Visitors never trigger a model bill.</p>
       <div class="arch" role="img" aria-label="Architecture: SEC EDGAR to pipeline to Supabase Postgres to Render API to this website and MCP clients">
         <div class="lane"><b>Build, offline</b><div class="stations"><span class="st">SEC EDGAR<small>two newest 10-Ks</small></span><span class="to">→</span><span class="st">Align + diff<small>embeddings, difflib</small></span><span class="to">→</span><span class="st red">Classify + verify<small>gpt-5.4-mini via OpenRouter</small></span><span class="to">→</span><span class="st blue">Chunk + embed<small>3,374 passages</small></span></div></div>
         <div class="lane"><b>Store</b><div class="stations"><span class="st">Supabase Postgres<small>filings, findings, llm_calls</small></span><span class="st blue">pgvector + full-text<small>chunks table</small></span></div></div>
@@ -62,24 +62,24 @@
 
   <section class="band" aria-labelledby="dec-title" style="padding-top:0">
     <div class="wrap">
-      <span class="rail" aria-hidden="true">§ 02</span>
-      <h2 id="dec-title" data-reveal>Eight decisions, and why</h2>
+      <span class="rail" aria-hidden="true">02</span>
+      <h2 id="dec-title" data-reveal>Eight decisions</h2>
       <div class="decisions">
-        <article class="dec"><h3>Prove quotes with code, not with a second opinion</h3><div><p>Every quote the model cites is checked as a substring of the filing text, after folding whitespace, curly quotes and dashes. Only quotes that pass reach the second, skeptical model, which judges whether the claim is overstated.</p><p>A model can't be argued into a quote that isn't there. 169 of 236 findings have proven quotes; the rest are shown as unproven, never hidden.</p></div><aside>One rule for "same text" in <a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/quotes.py">src/quotes.py</a></aside></article>
-        <article class="dec"><h3>Diff first, then pay for tokens</h3><div><p>Sections are matched across years by meaning, then a line diff keeps only what changed plus two lines of context. The model reads the edit, not the whole 136,000-character risk section.</p><p>Results are cached by a hash of their exact inputs, so re-running an unchanged company costs nothing.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/agents/diffing.py">diffing.py</a></aside></article>
-        <article class="dec"><h3>Measure accuracy on real filings</h3><div><p>A golden set of 6 real 10-K pairs (24 hand-labelled section judgments) scores the pipeline: 94% precision and 94% recall, against free baselines that flag every section or flag by diff size.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/EVAL_REPORT.md">EVAL_REPORT.md</a></aside></article>
-        <article class="dec"><h3>Every model call has a price tag</h3><div><p>All chat and embedding calls go through one OpenRouter client and land in an <span class="mono">llm_calls</span> table with tokens, the exact dollar cost, the serving provider and any error.</p><p>That ledger turned "12 companies cost over $10" into a per-stage, per-section breakdown, and caught a run where half the calls were silently rate-limited.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/llm/client.py">llm/client.py</a></aside></article>
-        <article class="dec"><h3>Overlap chunks by exactly 500 characters</h3><div><p>Filing text is cut into 2,400-character passages that overlap by exactly 500. Any quote up to 500 characters therefore sits whole inside one passage, so proving a quote is a single <span class="mono">strpos</span> in SQL. A property test checks this on 300 random substrings.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/rag/chunking.py">chunking.py</a></aside></article>
-        <article class="dec"><h3>Search by meaning and by keyword, then merge</h3><div><p>One SQL statement ranks passages by pgvector cosine distance and by Postgres full-text rank, and fuses the two with reciprocal rank fusion.</p><p>The keyword side ignores words common to most of a company's passages, such as its own name. That moved keyword-only hits from 21% to 46% on the eval.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/rag/search.py">search.py</a></aside></article>
-        <article class="dec"><h3>Return passages, not answers</h3><div><p>The MCP <span class="mono">search_filings</span> tool returns sources. The asker's own model writes the answer and proves each quote with the free <span class="mono">verify_quote</span> tool.</p><p>The server's only model call is one query embedding, capped at 2,000 a day, falling back to keyword search instead of failing.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/api/mcp_server.py">mcp_server.py</a></aside></article>
-        <article class="dec"><h3>Three free services instead of five on AWS</h3><div><p>It started on Lambda, API Gateway, S3 and CloudFront with an export step between them. It now runs on Supabase, Render and Vercel with one database as the source of truth, and the API's responses were checked byte for byte against the old one before the switch.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/render.yaml">render.yaml</a></aside></article>
+        <details class="dec"><summary><h3>Prove quotes with code</h3><span class="one">No quote ships unless it's in the filing.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>Every quote is checked as a substring of the filing, with whitespace, curly quotes and dashes folded. Only quotes that pass reach the second, skeptical model. 169 of 236 findings are proven; the rest are shown as unproven, never hidden.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/quotes.py">src/quotes.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Diff first, then pay for tokens</h3><span class="one">The model reads the edit, not the 10-K.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>Sections are paired across years by meaning, then a line diff keeps only what changed plus two lines of context. Results are cached by a hash of their inputs, so an unchanged rerun costs nothing.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/agents/diffing.py">diffing.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Measure accuracy on real filings</h3><span class="one">94% precision, 94% recall.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>A golden set of 6 real 10-K pairs, 24 hand-labelled section judgments, against free baselines that flag every section or flag by diff size.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/EVAL_REPORT.md">EVAL_REPORT.md <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Price every model call</h3><span class="one">A ledger of tokens and exact dollars.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>Every chat and embedding call goes through one OpenRouter client and lands in llm_calls with tokens, cost, provider and errors. It caught a run where half the calls were silently rate-limited.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/llm/client.py">llm/client.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Overlap chunks by exactly 500</h3><span class="one">Proving a quote is one SQL call.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>Passages are 2,400 characters and overlap by exactly 500, so any quote up to 500 characters sits inside one passage. A property test checks 300 random substrings.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/rag/chunking.py">chunking.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Search by meaning and keyword</h3><span class="one">Two rankings, fused.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>pgvector cosine distance and Postgres full-text rank, merged with reciprocal rank fusion in one statement. Ignoring company-wide words (the company's own name) took keyword hits from 21% to 46%.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/rag/search.py">search.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Return passages, not answers</h3><span class="one">The asker's model writes the answer.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>search_filings returns sources; verify_quote proves them for free. The server's only model call is one query embedding, capped at 2,000 a day, falling back to keyword search.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/api/mcp_server.py">mcp_server.py <span class="arrow" aria-hidden="true">↗</span></a></div></details>
+        <details class="dec"><summary><h3>Three free services, not five on AWS</h3><span class="one">Supabase, Render, Vercel.</span><span class="plus" aria-hidden="true"></span></summary><div class="body"><p>It started on Lambda, API Gateway, S3 and CloudFront with an export step. One database is now the source of truth, and responses were checked byte for byte before the switch.</p><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/render.yaml">render.yaml <span class="arrow" aria-hidden="true">↗</span></a></div></details>
       </div>
     </div>
   </section>
 
   <section class="band" aria-labelledby="eval-title" style="padding-top:0">
     <div class="wrap">
-      <span class="rail" aria-hidden="true">§ 03</span>
+      <span class="rail" aria-hidden="true">03</span>
       <h2 id="eval-title" data-reveal>The numbers</h2>
       <div class="table-wrap">
         <table>
@@ -112,7 +112,7 @@
 <footer class="foot">
   <p class="word" aria-label="Delta Ledger"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</p>
   <div class="foot__row">
-    <p>Built by Ritvik Reddy Gangula. It surfaces what changed in SEC filings and why it might matter; it gives no investment advice.</p>
+    <p>Built by Ritvik Reddy Gangula. Not investment advice.</p>
     <nav aria-label="Footer">
       <a class="ul" href="/">Home</a>
       <a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">Source on GitHub</a>
