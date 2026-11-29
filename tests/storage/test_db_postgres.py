@@ -124,3 +124,16 @@ def test_init_db_is_idempotent(pg_conn):
 
     init_db(pg_conn)
     init_db(pg_conn)
+
+
+def test_filings_without_sections_lists_only_empty_ones(pg_conn):
+    from src.storage.db import filings_without_sections
+
+    with_sections = upsert_filing(pg_conn, _make_filing("A-1", "2024-11-01"))
+    insert_sections(pg_conn, with_sections, [TaggedSection("1A", "Item 1A.", "Risk text")])
+    upsert_filing(pg_conn, _make_filing("A-2", "2025-11-01"))
+
+    rows = filings_without_sections(pg_conn)
+
+    assert [r["accession_number"] for r in rows] == ["A-2"]
+    assert rows[0]["source_url"].startswith("https://www.sec.gov/")
