@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css">
-<script>(function(){var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){if(!d.classList.contains("motion-ready"))d.classList.remove("js-motion")},6000)}})();</script>
+<script>(function(){var d=document.documentElement;try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")d.setAttribute("data-theme",t)}catch(e){}if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){if(!d.classList.contains("motion-ready"))d.classList.remove("js-motion")},6000)}})();</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Delta Ledger","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Compares sequential SEC 10-K filings, classifies material changes with an LLM, verifies every quote verbatim, and offers cited search over MCP.","url":"https://materiality-engine.vercel.app/","author":{"@type":"Person","name":"Ritvik Reddy Gangula"},"codeRepository":"https://github.com/ritvikreddygangula/DeltaLedger-MCP"}</script>
 </head>
 <body>
@@ -35,6 +35,7 @@
     <a class="ul" href="#prove">Prove it</a>
     <a class="ul" href="#connect">Connect</a>
     <a class="ul keep" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+    <button class="theme" id="theme-btn" type="button" aria-pressed="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   </nav>
 </header>
 

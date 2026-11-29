@@ -27,6 +27,25 @@
 
   $$(".mcp-url").forEach((n) => (n.textContent = MCP_URL));
 
+  // ---------- optional dark mode (saved per visitor; light by default) ----------
+  const themeBtn = $("#theme-btn");
+  const themeMeta = $('meta[name="theme-color"]');
+  const syncTheme = () => {
+    const dark = root.getAttribute("data-theme") === "dark";
+    if (themeBtn) {
+      themeBtn.setAttribute("aria-pressed", String(dark));
+      themeBtn.setAttribute("aria-label", dark ? "Light mode" : "Dark mode");
+    }
+    if (themeMeta) themeMeta.setAttribute("content", dark ? "#0e0f11" : "#ffffff");
+  };
+  if (themeBtn) themeBtn.addEventListener("click", () => {
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("theme", next); } catch {}
+    syncTheme();
+  });
+  syncTheme();
+
   // ---------- smooth scroll + frame (one clock) ----------
   let lenis = null;
   if (motion) {

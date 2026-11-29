@@ -12,6 +12,7 @@
   --term: #121316;
   --paper-2: #f6f6f4;
   --field: #c9c9c4;
+  --on-insert: #ffffff;
   --shadow: rgba(18, 19, 22, 0.25);
   --ease: cubic-bezier(.65, 0, .35, 1);
   --sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -33,6 +34,7 @@
   --term: #050506;
   --paper-2: #16171a;
   --field: #34363c;
+  --on-insert: #0e0f11;
   --shadow: rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
@@ -93,7 +95,7 @@ a:hover .arrow, button:hover .arrow, a:focus-visible .arrow { transform: transla
 /* Buttons flood blue from the left, like an accepted insertion. */
 .btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--ground); color: var(--ink); font: 600 15px var(--sans); text-decoration: none; cursor: pointer; isolation: isolate; transition: color 0.45s var(--ease), border-color 0.45s var(--ease); }
 .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--insert); transform: scaleX(0); transform-origin: right; transition: transform 0.5s var(--ease); }
-.btn:hover, .btn:focus-visible { color: #fff; border-color: var(--insert); }
+.btn:hover, .btn:focus-visible { color: var(--on-insert); border-color: var(--insert); }
 .btn:hover::before, .btn:focus-visible::before { transform: scaleX(1); transform-origin: left; }
 .btn:active { transform: translateY(1px); }
 .btn.solid { background: var(--ink); color: var(--ground); }
