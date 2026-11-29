@@ -384,3 +384,26 @@ The `"medium"` row above also happens to be this project's first real post-diffi
 - [ ] Manual: re-run the eval with the retry fix, commit the new `EVAL_REPORT.md` (your action)
 
 **Next:** use the ledger's numbers to drive the cost cuts (a code-only filter for date/number-only diffs; trimming what the verifier sees), then compare models on the golden set: precision, recall and $ per filing pair.
+
+## Part 12 — Cited Filing Search: RAG with Provable Quotes (branch `rag-cited-search`)
+
+**Why:** the project could answer only "what changed between two 10-Ks?". This Part lets anyone ask any question about the filings and get passages back, where every quote can be proven word-for-word. The design keeps the owner's bill near zero: the server never writes answers.
+
+**What changed:**
+- **`chunks` table + pgvector.** Each section is cut into 2400-character, whitespace-normalized chunks overlapping by exactly 500. A generated `tsvector` handles keyword search and `vector(1536)` holds the embedding. There's no ANN index on purpose: at a few thousand rows an exact scan is fast and stays exact under filters. CI now runs `pgvector/pgvector:pg17`.
+- **One rule for "same text"** (`src/quotes.py`): whitespace (including NBSP) collapsed, curly quotes and en/em dashes folded. The verifier, the chunker and `verify_quote` all use it.
+- **The 500 overlap is a proof, not a guess.** Any passage of at most 500 characters lies whole inside one chunk. A property test checks 300 random substrings. That's why `verify_quote` caps quotes at 500 and can be a single `strpos` in SQL.
+- **Hybrid search, one SQL statement** (`src/rag/search.py`): cosine-distance rank and full-text rank, top 40 each, fused with 1/(60 + rank). Without a query embedding it runs keyword-only.
+- **MCP `search_filings` + `verify_quote`, REST `/api/verify`.** Search returns passages, not answers; the caller's model writes the answer. The one server-side model call, a query embedding, has a budget of 2,000 a day counted from the `llm_calls` ledger. It falls back to keyword search when there's no key, no budget left, or OpenRouter fails. `openai` and `tenacity` moved into the API's dependencies; `tiktoken` is only imported for long inputs, so the API still doesn't need it.
+- **Sample answers, offline** (`src/rag/answer.py`, `scripts/build_sample_answers.py`): 8 questions across 8 companies, each topic checked to exist in the stored filings first. A citation survives only if its quote is verbatim in a retrieved chunk, and a sentence survives only if it carries a surviving citation. Otherwise the answer is "The filings don't clearly answer this."
+- **Website:** "Ask the filings" (static JSON, so a click costs $0) and "Check a quote" (free SQL). Both were checked in Chrome against a local API.
+- **Retrieval eval** (`src/eval/retrieval_eval.py`): 24 questions. 12 use the filing's words; 12 paraphrase with no shared content word, which a test enforces. All 24 gold quotes were confirmed present in the stored section text before the fixture was committed.
+- **`scripts/backfill_sections.py`:** a free fill-in of section text for AAPL, SBUX and V without pulling their newer 10-Ks. `ingest_ticker` would have switched their live reports to a pair with no findings.
+
+**Not run here (paid; the owner runs them):** `build_chunks`, `build_sample_answers`, `retrieval_eval`. Their results (eval numbers, sample answers) land in `RETRIEVAL_EVAL.md` and `frontend/sample_answers.json`.
+
+- [x] pgvector + chunks schema, chunker, quote normalization
+- [x] Backfill, chunk store, hybrid search, verify_quote
+- [x] MCP tools, `/api/verify`, embedding budget, Render dependencies
+- [x] Offline sample answers, website sections, retrieval eval
+- [ ] Manual: enable `vector` in Supabase; run backfill, build_chunks, build_sample_answers and retrieval_eval; set `OPENROUTER_API_KEY` on Render (your action)
