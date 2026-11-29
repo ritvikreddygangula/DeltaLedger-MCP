@@ -1,8 +1,8 @@
 """Runs the full align+classify+verify pipeline against the golden set and
-produces EVAL_REPORT.md. Makes real, billed calls: classify + verify for
-every alignment in every case through OpenRouter, embeddings and the Ragas
-judge through OpenAI. Not part of the default test suite. The report
-includes the exact OpenRouter cost of the classify/verify calls. tests/eval/test_golden_set_eval.py wraps this same logic as a
+produces EVAL_REPORT.md. Makes real, billed OpenRouter calls: embed,
+classify and verify for every case, plus the Ragas judge. Not part of the
+default test suite. The report includes the exact cost of the pipeline's
+calls. tests/eval/test_golden_set_eval.py wraps this same logic as a
 CI-marked test with a threshold-based pass/fail.
 
 Usage: uv run python -m src.eval.run_eval

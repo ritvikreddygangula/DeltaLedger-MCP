@@ -1,9 +1,9 @@
 """Manual end-to-end verification -- NOT run in CI (needs data already
-ingested via scripts/ingest_ticker.py into the Postgres at DATABASE_URL, a
-real OPENROUTER_API_KEY for the billed classify and verify chat calls, and
-OPENAI_API_KEY for embeddings). Every chat call's tokens and exact cost go
-to the llm_calls table under a fresh run id; see scripts/cost_report.py. Runs the full align+classify+verify
-LangGraph pipeline, prints the alignment report plus every finding's
+ingested via scripts/ingest_ticker.py into the Postgres at DATABASE_URL,
+and a real OPENROUTER_API_KEY: the embed, classify and verify calls are
+billed). Every model call's tokens and exact cost go to the llm_calls
+table under a fresh run id; see scripts/cost_report.py. Runs the full
+align+classify+verify LangGraph pipeline, prints the alignment report plus every finding's
 classification AND verification result, then persists everything to the
 `findings` table -- this is the first script in the project that writes its
 own output back to the database, not just filings/sections.

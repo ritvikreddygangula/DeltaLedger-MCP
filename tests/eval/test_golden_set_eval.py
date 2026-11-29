@@ -1,5 +1,5 @@
 """Runs the real pipeline against the golden set -- makes real, billed
-OpenRouter and OpenAI calls. Excluded from the default `uv run pytest` via
+OpenRouter calls. Excluded from the default `uv run pytest` via
 the `eval` marker (see pyproject.toml); run explicitly with
 `uv run pytest -m eval`.
 

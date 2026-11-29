@@ -9,11 +9,10 @@ _HANDLER_CONFIGURED = False
 
 class _JsonFormatter(logging.Formatter):
     """Minimal structured-JSON log formatter -- no new dependency, stdlib
-    logging only. Both the deployed Lambda and any local script send stdout
-    straight to CloudWatch Logs (Lambda) or a terminal (local), so one JSON
-    object per line is immediately queryable in CloudWatch Logs Insights
-    (e.g. `fields duration_ms | filter event = "align_stage"`) without any
-    extra AWS resource, agent, or third-party logging service.
+    logging only. The deployed API (Render) and every local script write
+    to stdout, so one JSON object per line is searchable in Render's log
+    stream, or with jq locally (e.g. `jq 'select(.event == "llm_call")'`),
+    without an extra agent or third-party logging service.
     """
 
     def format(self, record: logging.LogRecord) -> str:
