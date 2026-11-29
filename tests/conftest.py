@@ -20,7 +20,7 @@ def pg_conn():
             pytest.fail("REQUIRE_PG=1 but TEST_DATABASE_URL is not set")
         pytest.skip("TEST_DATABASE_URL not set")
     conn = get_connection(dsn)
-    conn.execute("DROP TABLE IF EXISTS llm_calls, findings, sections, llm_cache, filings CASCADE")
+    conn.execute("DROP TABLE IF EXISTS chunks, llm_calls, findings, sections, llm_cache, filings CASCADE")
     conn.commit()
     init_db(conn)
     yield conn
@@ -36,3 +36,4 @@ def _no_retry_backoff(monkeypatch):
     from src.llm import client
 
     monkeypatch.setattr(client._parse_with_retry.retry, "wait", wait_none())
+    monkeypatch.setattr(client.embed_with_retry.retry, "wait", wait_none())

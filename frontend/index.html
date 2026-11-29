@@ -288,6 +288,31 @@
   .tool-item code.tool-name { color: var(--accent); font-size: 12.5px; font-weight: 600; }
   .tool-item p { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
 
+  /* ---------- Ask the filings / Check a quote ---------- */
+  .ask-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .ask-chip { background: none; border: 1px solid var(--border); border-radius: 3px; color: var(--muted); cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 12px; padding: 8px 11px; text-align: left; line-height: 1.4; }
+  .ask-chip:hover { color: var(--ink); border-color: var(--muted-2); }
+  .ask-chip.active { color: var(--ink); border-color: var(--accent); }
+  .ask-chip .tk { color: var(--accent); font-weight: 700; margin-right: 6px; }
+  .answer { border: 1px solid var(--border); border-radius: 3px; padding: 18px 20px; }
+  .answer .q { color: var(--muted-2); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; margin-bottom: 8px; }
+  .answer .a { font-family: "Source Serif 4", Georgia, serif; font-size: 16px; line-height: 1.6; margin: 0 0 16px; }
+  .answer .a sup { color: var(--accent); font-family: "JetBrains Mono", monospace; font-size: 10px; margin-left: 1px; }
+  .cite { margin-bottom: 10px; }
+  .cite .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 11px; color: var(--muted-2); margin-top: 4px; }
+  .cite .ok { color: var(--low); font-weight: 600; }
+  .cite .bad { color: var(--high); font-weight: 600; }
+  .cite a { color: var(--accent); text-decoration: none; }
+  .cite a:hover { text-decoration: underline; }
+  .ask-note { color: var(--muted-2); font-size: 11.5px; margin-top: 14px; }
+  .verify-form { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; margin-top: 36px; }
+  @media (max-width: 640px) { .verify-form { grid-template-columns: minmax(0, 1fr); } }
+  .verify-form select, .verify-form textarea { background: var(--panel); border: 1px solid var(--border); border-radius: 3px; color: var(--ink); font-family: "JetBrains Mono", monospace; font-size: 16px; padding: 9px 10px; min-width: 0; }
+  .verify-form textarea { min-height: 84px; resize: vertical; font-family: "Source Serif 4", Georgia, serif; }
+  .verify-form button { grid-column: 1 / -1; justify-self: start; background: var(--accent); border: none; border-radius: 3px; color: #100f0d; cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 700; padding: 10px 16px; }
+  .verify-form button:disabled { opacity: 0.5; cursor: default; }
+  #verify-result { margin-top: 16px; }
+
   /* ---------- Under the hood: glossary ---------- */
   .glossary .gloss-item { border-top: 1px solid var(--border); padding: 20px 0; }
   .glossary p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.8; max-width: 600px; }
@@ -310,6 +335,7 @@
     <div class="nav-links">
       <a href="#how-it-works">how it works</a>
       <a href="#explorer">live demo</a>
+      <a href="#ask">ask</a>
       <a href="#connect">connect</a>
       <a href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" target="_blank" rel="noopener" class="always-show">github &#8599;</a>
     </div>
@@ -385,11 +411,29 @@
   </div>
 </section>
 
+<section id="ask">
+  <div class="wrap">
+    <div class="sec-label reveal">Ask the filings</div>
+    <h2 class="sec-title reveal">Answers you can check, word for word</h2>
+    <p class="sec-desc reveal">Each answer was written from passages of the company's 10-K. Every sentence carries a citation, and every quote was checked against the filing text before it was kept.</p>
+    <div class="ask-chips reveal" id="ask-chips"><span class="status">Loading sample questions...</span></div>
+    <div id="ask-answer" class="reveal"></div>
+    <p class="ask-note reveal" id="ask-note">These answers were generated once and checked; no AI runs when you click. Ask your own questions through the MCP tools below.</p>
+
+    <form class="verify-form reveal" id="verify-form">
+      <select id="verify-ticker" aria-label="Company"><option value="">Company</option></select>
+      <textarea id="verify-quote" aria-label="Quote to check" placeholder="Paste a sentence you think is in this company's 10-K (20-500 characters)" maxlength="1200"></textarea>
+      <button type="submit" id="verify-btn">Check this quote</button>
+    </form>
+    <div id="verify-result" aria-live="polite"></div>
+  </div>
+</section>
+
 <section id="connect">
   <div class="wrap">
     <div class="sec-label reveal">Connect via Claude</div>
     <h2 class="sec-title reveal">Point any MCP client at it</h2>
-    <p class="sec-desc reveal">Same backend the demo above uses, exposed as three MCP tools over the Streamable HTTP transport.</p>
+    <p class="sec-desc reveal">Same backend the demo above uses, exposed as five MCP tools over the Streamable HTTP transport.</p>
     <div class="reveal">
       <div class="code-block">
         <code>claude mcp add <span class="flag">--transport http</span> materiality-engine <span class="mcp-url">https://materiality-engine-api.onrender.com/mcp</span></code>
@@ -414,6 +458,14 @@
         <div class="tool-item">
           <code class="tool-name">get_finding_citation(finding_id)</code>
           <p>Returns a single finding's full detail (source citation, confidence, reasoning) by its id.</p>
+        </div>
+        <div class="tool-item">
+          <code class="tool-name">search_filings(query, ticker?, item_key?, k?)</code>
+          <p>Searches the companies' 10-K text by meaning and keywords and returns the most relevant passages with SEC links. It returns passages, not answers: your own model writes the answer.</p>
+        </div>
+        <div class="tool-item">
+          <code class="tool-name">verify_quote(quote, ticker)</code>
+          <p>Checks that a quote appears word-for-word in the company's filings and says where. Free: no model call.</p>
         </div>
       </dl>
     </div>
@@ -842,6 +894,123 @@
   init();
   initReveal();
   initCopyButtons();
+</script>
+<script>
+  // "Ask the filings": answers are precomputed offline (scripts/build_sample_answers.py)
+  // into sample_answers.json beside this page, so clicking costs nothing.
+  // "Check a quote": GET /api/verify, a free SQL check. Every value from the
+  // network goes in via textContent, never as markup.
+  {
+    const chipsEl = document.getElementById("ask-chips");
+    const answerEl = document.getElementById("ask-answer");
+    const noteEl = document.getElementById("ask-note");
+    const el = (tag, cls, text) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+
+    function renderCitation(c, ok) {
+      const box = el("div", "cite");
+      const quote = el("div", "excerpt", `“${c.quote}”`);
+      box.append(quote);
+      const meta = el("div", "meta");
+      if (c.n != null) meta.append(el("span", null, `[${c.n}]`));
+      meta.append(el("span", ok ? "ok" : "bad", ok ? "✓ found word-for-word" : "✗ not found"));
+      meta.append(el("span", null, `${c.ticker} · Item ${c.item_key} · 10-K filed ${c.filing_date}`));
+      if (c.source_url) {
+        const a = el("a", null, "SEC filing ↗");
+        a.href = c.source_url; a.target = "_blank"; a.rel = "noopener";
+        meta.append(a);
+      }
+      box.append(meta);
+      return box;
+    }
+
+    function renderAnswer(item) {
+      answerEl.replaceChildren();
+      const card = el("div", "answer");
+      card.append(el("div", "q", `${item.ticker} · ${item.question}`));
+      const a = el("p", "a");
+      // Show [n] markers as small superscripts; the text itself stays text.
+      item.answer.split(/(\[\d+\])/).forEach((part) => {
+        a.append(/^\[\d+\]$/.test(part) ? el("sup", null, part) : document.createTextNode(part));
+      });
+      card.append(a);
+      item.citations.forEach((c) => card.append(renderCitation(c, true)));
+      answerEl.append(card);
+    }
+
+    fetch("sample_answers.json")
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then((data) => {
+        chipsEl.replaceChildren();
+        data.answers.forEach((item, i) => {
+          const chip = el("button", "ask-chip");
+          chip.type = "button";
+          chip.append(el("span", "tk", item.ticker), document.createTextNode(item.question));
+          chip.addEventListener("click", () => {
+            chipsEl.querySelectorAll(".ask-chip").forEach((b) => b.classList.remove("active"));
+            chip.classList.add("active");
+            renderAnswer(item);
+          });
+          chipsEl.append(chip);
+          if (i === 0) chip.click();
+        });
+      })
+      .catch(() => {
+        chipsEl.replaceChildren(el("span", "status", "Sample answers aren't published yet. You can ask your own questions in Claude with the search_filings and verify_quote tools below."));
+        noteEl.hidden = true;
+      });
+
+    // ---------- Check a quote ----------
+    const form = document.getElementById("verify-form");
+    const tickerSel = document.getElementById("verify-ticker");
+    const quoteEl = document.getElementById("verify-quote");
+    const btn = document.getElementById("verify-btn");
+    const resultEl = document.getElementById("verify-result");
+
+    fetch(`${API_BASE}/tickers`).then((r) => r.json()).then((tickers) => {
+      tickers.forEach((t) => { const o = el("option", null, t); o.value = t; tickerSel.append(o); });
+    }).catch(() => {});
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const ticker = tickerSel.value, quote = quoteEl.value.trim();
+      if (!ticker || !quote) {
+        resultEl.replaceChildren(el("div", "status", "Pick a company and paste a quote first."));
+        return;
+      }
+      btn.disabled = true;
+      resultEl.replaceChildren(el("div", "status", "Checking..."));
+      const slow = setTimeout(() => {
+        resultEl.replaceChildren(el("div", "status", "Waking up the API (free-tier server, can take up to a minute)..."));
+      }, 5000);
+      try {
+        const params = new URLSearchParams({ ticker, quote });
+        const r = await fetch(`${API_BASE}/verify?${params}`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const res = await r.json();
+        resultEl.replaceChildren();
+        if (res.verified) {
+          res.matches.forEach((m) => {
+            const box = renderCitation({ ...m, quote: m.context, n: null }, true);
+            resultEl.append(box);
+          });
+        } else {
+          resultEl.append(el("div", "cite", null));
+          resultEl.firstChild.append(el("div", "meta"));
+          resultEl.firstChild.firstChild.append(el("span", "bad", `✗ ${res.reason}`));
+        }
+      } catch (err) {
+        resultEl.replaceChildren(el("div", "error", `Couldn't check right now: ${err.message}`));
+      } finally {
+        clearTimeout(slow);
+        btn.disabled = false;
+      }
+    });
+  }
 </script>
 </body>
 </html>

@@ -1,0 +1,196 @@
+{
+  "generated_at": "2026-11-29T17:32:43+00:00",
+  "cost_usd": 0.028692,
+  "answers": [
+    {
+      "question": "Is Nike worried about tariffs?",
+      "ticker": "NKE",
+      "answer": "Nike said it is navigating “new tariffs” and that, “As a result of the new tariffs, we expect to incur a material gross incremental increase to Cost of sales.” [1] It also said it is taking actions to mitigate the impact and expects “a negative impact on gross margin” for fiscal 2026 [1].",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "As a result of the new tariffs, we expect to incur a material gross incremental increase to Cost of sales.",
+          "chunk_id": 1593,
+          "ticker": "NKE",
+          "filing_date": "2025-07-17",
+          "item_key": "7",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320187/000032018725000047/nke-20250531.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "Where does Johnson & Johnson's talc litigation stand?",
+      "ticker": "JNJ",
+      "answer": "The company also says it has settled some matters, including the multi-state attorneys general investigation, which was finalized in June 2024 [1] [2].",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "A significant number of personal injury claims alleging that talc causes cancer have been asserted against the Company and its affiliates arising out of the use of body powders containing talc, primarily JOHNSON'S Baby Powder.",
+          "chunk_id": 2229,
+          "ticker": "JNJ",
+          "filing_date": "2026-02-11",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000016/jnj-20251228.htm"
+        },
+        {
+          "n": 2,
+          "quote": "In talc cases that have gone to trial, the Company has obtained a number of defense verdicts, but there also have been verdicts against the Company, many of which have been reversed on appeal.",
+          "chunk_id": 2229,
+          "ticker": "JNJ",
+          "filing_date": "2026-02-11",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000016/jnj-20251228.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "What is the Justice Department's case against Live Nation about?",
+      "ticker": "LYV",
+      "answer": "The complaint also seeks remedies including divestiture of Ticketmaster, cancellation of certain ticketing contracts, and an injunction against anticompetitive practices [1].",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "In May 2024, the United States Department of Justice, Antitrust Division, together with the attorneys general of twenty-nine states plus the District of Columbia, filed a civil antitrust complaint (the \"Complaint\") against Live Nation Entertainment, Inc. and Ticketmaster in the United States District Court for the Southern District of New York alleging violations of various federal and state laws pertaining to antitrust, competition, unlawful or unfair business practices, restraint of trade, and other causes of action.",
+          "chunk_id": 467,
+          "ticker": "LYV",
+          "filing_date": "2025-02-21",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1335258/000133525825000028/lyv-20241231.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "What is Microsoft's partnership with OpenAI?",
+      "ticker": "MSFT",
+      "answer": "Microsoft also says the OpenAI API is exclusive to Azure, runs on Azure, and is available through the Azure OpenAI Service [1] [2].",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "Microsoft and OpenAI maintain a long-term strategic partnership originally established in 2019.",
+          "chunk_id": 1868,
+          "ticker": "MSFT",
+          "filing_date": "2025-07-30",
+          "item_key": "7",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm"
+        },
+        {
+          "n": 2,
+          "quote": "Microsoft is a major investor in OpenAI, and the companies have reciprocal revenue-sharing arrangements.",
+          "chunk_id": 1868,
+          "ticker": "MSFT",
+          "filing_date": "2025-07-30",
+          "item_key": "7",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "What did Coca-Cola agree to pay for fairlife?",
+      "ticker": "KO",
+      "answer": "Coca-Cola agreed to pay a final milestone payment of $6.2 billion for fairlife [1]. The filing says 2025 activity included $6.1 billion of that amount [1].",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "activity in 2025 included $6.1 billion of the $6.2 billion final milestone payment for fairlife.",
+          "chunk_id": 2978,
+          "ticker": "KO",
+          "filing_date": "2026-02-20",
+          "item_key": "7",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026010047/ko-20251231.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "What did Home Depot get from buying SRS?",
+      "ticker": "HD",
+      "answer": "Home Depot got SRS, a leading residential specialty trade distributor across several verticals serving the professional roofer, landscaper and pool contractor [1]. The acquisition was meant to accelerate Home Depot’s growth with Pros, establish it as a leading specialty trade distributor across multiple verticals, and complement its existing capabilities [1]. It also was intended to help Home Depot better serve complex project purchase occasions with the renovator/remodeler [1].",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "The acquisition was completed to accelerate the Company's growth with Pros, including establishing the Company as a leading specialty trade distributor across multiple verticals, complementing our existing capabilities, and enabling us to better serve complex project purchase occasions with the renovator/remodeler.",
+          "chunk_id": 2579,
+          "ticker": "HD",
+          "filing_date": "2026-03-18",
+          "item_key": "8",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/354950/000162828026019436/hd-20260201.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "What cybersecurity risks does JPMorgan Chase describe?",
+      "ticker": "JPM",
+      "answer": "JPMorgan Chase says cyber attacks can include malware, unauthorized access, data manipulation or destruction, service disruption, theft, and ransomware, and that future breaches are inevitable [4]. It also says threats may come from hostile countries, terrorist organizations, cyber-criminals, and hacktivists, and that attacks may be hard to detect because techniques evolve and can go undetected for long periods [4] [1]. The company highlights additional risks from third parties, vendors, mobile-device interception, insider threats, cloud migration, DDoS attacks, ransomware, and emerging technologies like AI and quantum computing that could enable more advanced attacks or weaken existing protections [1] [2] [3].",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "Cyber attacks could take many forms, and may be designed to: • introduce computer viruses or malicious code (i.e., \"malware\") into JPMorganChase's systems.",
+          "chunk_id": 1984,
+          "ticker": "JPM",
+          "filing_date": "2026-02-13",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm"
+        },
+        {
+          "n": 2,
+          "quote": "the techniques used in cyber attacks evolve frequently and increase in sophistication, and therefore a cyber attack may not be recognized until launched or may go undetected for extended periods",
+          "chunk_id": 1985,
+          "ticker": "JPM",
+          "filing_date": "2026-02-13",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm"
+        },
+        {
+          "n": 3,
+          "quote": "upgrading systems and controls to protect JPMorganChase and its clients and customers from the impact of distributed denial-of-service attacks, or to recover from outages that could be caused by a malware or ransomware attack",
+          "chunk_id": 1987,
+          "ticker": "JPM",
+          "filing_date": "2026-02-13",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm"
+        },
+        {
+          "n": 4,
+          "quote": "JPMorganChase has experienced security breaches due to cyber attacks in the past, and future breaches are inevitable.",
+          "chunk_id": 1984,
+          "ticker": "JPM",
+          "filing_date": "2026-02-13",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    },
+    {
+      "question": "How has the war in Ukraine affected Procter & Gamble?",
+      "ticker": "PG",
+      "answer": "The war between Russia and Ukraine has negatively impacted P&G’s operations, and the company says the situation may continue to do so [1] [2]. Beginning in March 2022, P&G reduced its product portfolio in Russia and suspended new capital investments plus media, advertising, and promotional activity there [1]. The company also warns it may further reduce or discontinue Russia operations, which could lead to asset losses or impairments and additional negative impacts on net sales, earnings, and cash flows [1] [2].",
+      "citations": [
+        {
+          "n": 1,
+          "quote": "the ongoing war between Russia and Ukraine has negatively impacted, and the situation it generates may continue to negatively impact, our operations.",
+          "chunk_id": 948,
+          "ticker": "PG",
+          "filing_date": "2025-08-04",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm"
+        },
+        {
+          "n": 2,
+          "quote": "the ongoing war between Russia and Ukraine has negatively impacted, and the situation it generates may continue to negatively impact, our operations.",
+          "chunk_id": 812,
+          "ticker": "PG",
+          "filing_date": "2026-08-04",
+          "item_key": "1A",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000103/pg-20260630.htm"
+        }
+      ],
+      "model": "openai/gpt-5.4-mini"
+    }
+  ]
+}

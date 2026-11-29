@@ -127,6 +127,18 @@ def _parse_with_retry(client: OpenAI, **kwargs: Any):
     return client.chat.completions.parse(**kwargs)
 
 
+@retry(
+    retry=retry_if_exception(is_retryable),
+    stop=stop_after_attempt(MAX_ATTEMPTS),
+    wait=retry_wait_seconds,
+    reraise=True,
+)
+def embed_with_retry(client: OpenAI, **kwargs: Any):
+    """Same retry policy as the chat calls, for embeddings: the client has
+    the SDK's own retries off, so without this one 429 would end a run."""
+    return client.embeddings.create(**kwargs)
+
+
 def _get(obj: Any, *path: str) -> Any:
     for name in path:
         if obj is None:

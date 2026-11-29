@@ -170,3 +170,43 @@ def test_failed_embedding_call_is_recorded_and_still_raises():
     assert [(u.stage, u.succeeded, u.error, u.model) for u in seen] == [
         ("embed", False, "RuntimeError", "text-embedding-3-small"),
     ]
+
+
+def test_short_texts_never_import_tiktoken():
+    # The deployed API embeds short search queries and doesn't install
+    # tiktoken, so it must only load for inputs that could exceed the limit.
+    import subprocess
+    import sys
+
+    code = (
+        "import sys\n"
+        "from types import SimpleNamespace as NS\n"
+        "from src.embeddings.client import get_embeddings\n"
+        "stub = NS(embeddings=NS(create=lambda model, input: NS(data=[NS(embedding=[0.1], index=0)])))\n"
+        "get_embeddings(['short query'], client=stub)\n"
+        "print('tiktoken' in sys.modules)\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "False"
+
+
+def test_rate_limited_embedding_call_is_retried():
+    # build_chunks makes ~55 embedding calls on a rate-limited account; the
+    # client has SDK retries off, so get_embeddings must retry 429s itself.
+    import httpx
+    import openai
+
+    request = httpx.Request("POST", "https://openrouter.ai/api/v1/embeddings")
+    rate_limited = openai.APIStatusError("rate limited", response=httpx.Response(429, request=request), body=None)
+    attempts = []
+
+    def create(model, input):
+        attempts.append(1)
+        if len(attempts) < 3:
+            raise rate_limited
+        return _StubEmbeddingResponse([_StubEmbeddingData([0.5], 0)])
+
+    client = type("C", (), {"embeddings": type("E", (), {"create": staticmethod(create)})()})()
+
+    assert get_embeddings(["hello"], client=client) == [[0.5]]
+    assert len(attempts) == 3

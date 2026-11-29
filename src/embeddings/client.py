@@ -1,9 +1,8 @@
 import time
 
-import tiktoken
 from openai import OpenAI
 
-from ..llm.client import LLMUsage, UsageSink, _describe, get_client
+from ..llm.client import LLMUsage, UsageSink, _describe, embed_with_retry, get_client
 
 # OpenAI's text-embedding-3-small, served through OpenRouter: the same model
 # and the same 1536-dim vectors as calling OpenAI directly, but billed to the
@@ -16,6 +15,13 @@ MAX_INPUT_TOKENS = 8191
 
 
 def _truncate_to_token_limit(text: str, model: str) -> str:
+    # A token is at least one character, so text this short can't exceed the
+    # limit. Skipping tiktoken here keeps it out of the deployed API, which
+    # embeds short search queries and doesn't install it.
+    if len(text) <= MAX_INPUT_TOKENS:
+        return text
+    import tiktoken
+
     try:
         # tiktoken knows "text-embedding-3-small", not OpenRouter's
         # "openai/"-prefixed id.
@@ -33,6 +39,7 @@ def get_embeddings(
     client: OpenAI | None = None,
     model: str = DEFAULT_MODEL,
     on_usage: UsageSink | None = None,
+    retry: bool = True,
 ) -> list[list[float]]:
     """Section bodies (e.g. a full Risk Factors section) can easily exceed
     the embedding model's 8192-token input limit, so each text is truncated
@@ -51,7 +58,10 @@ def get_embeddings(
     truncated = [_truncate_to_token_limit(t, model) for t in texts]
     started = time.perf_counter()
     try:
-        response = client.embeddings.create(model=model, input=truncated)
+        # Batch jobs ride out rate limits; a live request (retry=False) should
+        # fail fast and let the caller fall back instead.
+        create = embed_with_retry if retry else (lambda c, **kw: c.embeddings.create(**kw))
+        response = create(client, model=model, input=truncated)
     except Exception as exc:
         if on_usage is not None:
             on_usage(_usage(model, None, started, error=_describe(exc)))

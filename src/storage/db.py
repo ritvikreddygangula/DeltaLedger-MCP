@@ -75,6 +75,17 @@ def insert_sections(
     conn.commit()
 
 
+def filings_without_sections(conn: psycopg.Connection) -> list[dict]:
+    """Filings stored with no parsed sections (e.g. the reports imported
+    from the old AWS API, which never carried section text)."""
+    rows = conn.execute(
+        """SELECT f.* FROM filings f
+           WHERE NOT EXISTS (SELECT 1 FROM sections s WHERE s.filing_id = f.id)
+           ORDER BY f.ticker, f.filing_date"""
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
 def get_filing_sections(conn: psycopg.Connection, filing_id: int) -> list[dict]:
     rows = conn.execute("SELECT * FROM sections WHERE filing_id = %s", (filing_id,)).fetchall()
     return [dict(r) for r in rows]
