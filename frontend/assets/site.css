@@ -132,7 +132,7 @@ ins, .ins { text-decoration: none; color: var(--insert); background: linear-grad
 .hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .install { margin-top: 26px; display: flex; align-items: stretch; max-width: 560px; border: 1px solid var(--line); border-radius: 2px; background: var(--paper-2); }
 .install .lbl { padding: 10px 12px; font-size: 12.5px; font-weight: 600; border-right: 1px solid var(--line); display: grid; place-items: center; white-space: nowrap; }
-.install code { flex: 1; padding: 10px 12px; font: 13px/1.4 var(--mono); overflow-wrap: anywhere; align-self: center; }
+.install code { flex: 1; padding: 12px; font: 13px/1.4 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; }
 .install button { border: 0; border-left: 1px solid var(--line); background: none; color: var(--insert); font: 600 13px var(--sans); padding: 0 14px; cursor: pointer; min-width: 74px; position: relative; }
 .install button::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 10px; height: 1.5px; background: var(--insert); transform: scaleX(0); transform-origin: right; transition: transform 0.45s var(--ease); }
 .install button:hover::after, .install button:focus-visible::after { transform: scaleX(1); transform-origin: left; }
@@ -141,7 +141,7 @@ ins, .ins { text-decoration: none; color: var(--insert); background: linear-grad
 .cue .bar { width: 44px; height: 1.5px; background: var(--line); position: relative; overflow: hidden; }
 .cue .bar i { position: absolute; inset: 0; background: var(--strike); transform-origin: left; transform: scaleX(var(--p, 0)); }
 
-.doc { position: relative; background: var(--ground); border: 1px solid var(--line); border-radius: 2px; padding: clamp(22px, 3vw, 44px); box-shadow: 0 1px 0 var(--line), 0 30px 60px -40px var(--shadow); }
+.doc { margin: 0; position: relative; background: var(--ground); border: 1px solid var(--line); border-radius: 2px; padding: clamp(22px, 3vw, 44px); box-shadow: 0 1px 0 var(--line), 0 30px 60px -40px var(--shadow); }
 .doc__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 13px; color: var(--muted); padding-bottom: 16px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
 .doc__head b { color: var(--ink); font-weight: 600; }
 .doc__text { font-family: var(--serif); font-size: clamp(21px, 2.15vw, 34px); line-height: 1.38; letter-spacing: -0.005em; position: relative; }
