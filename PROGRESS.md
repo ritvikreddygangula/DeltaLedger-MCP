@@ -406,4 +406,10 @@ The `"medium"` row above also happens to be this project's first real post-diffi
 - [x] Backfill, chunk store, hybrid search, verify_quote
 - [x] MCP tools, `/api/verify`, embedding budget, Render dependencies
 - [x] Offline sample answers, website sections, retrieval eval
-- [ ] Manual: enable `vector` in Supabase; run backfill, build_chunks, build_sample_answers and retrieval_eval; set `OPENROUTER_API_KEY` on Render (your action)
+**Fixes after the first real runs:**
+- **Keyword search required every word of the question** (`websearch_to_tsquery` ANDs terms). Filings say "we", not the company's name, so plain-language questions matched almost nothing. Now any word may match, minus words found in more than 10% of the searched chunks (a company's own name, "fiscal"). Keyword-only hit@5 on the 24-question eval, measured on Supabase with no model calls: 21% → 46% (keyword questions 42% → 67%, paraphrases 0% → 25%). 10% sits mid-plateau: 8–15% scored the same.
+- **Sample answers lost sentences.** The model wrote markers after the period ("claim. [1][2] Next..."), so splitting moved them onto the next sentence, dropping the first and misattributing citations. Markers are now moved before the period first. The test is built from the real failure.
+- Three sample questions that came back unanswered (MSFT, KO, PG) were replaced with ones keyword search alone already answers at rank 1.
+
+- [x] Enable `vector`, backfill, build_chunks, first build_sample_answers and retrieval_eval (your action)
+- [ ] Manual: re-run build_sample_answers and retrieval_eval with the fixes; set `OPENROUTER_API_KEY` on Render (your action)

@@ -82,3 +82,39 @@ def test_search_clamps_k(seeded):
 
     assert len(search_chunks(conn, "x", one_hot(0), mode="vector", k=50)) == len(ids)  # all 4, <= 10
     assert len(search_chunks(conn, "x", one_hot(0), mode="vector", k=0)) == 1
+
+
+def test_keyword_search_handles_natural_questions(seeded):
+    # Filings say "we", not the company name, and never "worried": requiring
+    # every word (AND) found nothing for plain-language questions.
+    conn, _ = seeded
+
+    results = search_chunks(conn, "Is Nike worried about tariffs?", None, ticker="NKE", mode="keyword")
+
+    assert results and "ariff" in results[0]["text"]
+
+
+def test_keyword_search_ranks_chunks_matching_more_words_first(seeded):
+    conn, _ = seeded
+
+    results = search_chunks(conn, "tariff policy footwear", None, ticker="NKE", mode="keyword")
+
+    assert results[0]["text"] == "Tariff policy remains uncertain for footwear."
+    assert len(results) == 2  # the other tariff chunk still matches on one word
+
+
+def test_keyword_search_ignores_words_common_across_the_company(pg_conn):
+    # A word in most of a company's chunks (its own name, "company", "fiscal")
+    # can't tell passages apart; matching on it just returns noise.
+    from src.rag.search import MAX_TERM_SHARE
+    from src.rag.store import upsert_chunks
+    from tests.rag.conftest import add_filing
+
+    assert MAX_TERM_SHARE == 0.10
+    fid = add_filing(pg_conn)
+    upsert_chunks(pg_conn, fid, "8", [f"Nike Nike Nike reported figure {i}." for i in range(30)])
+    upsert_chunks(pg_conn, fid, "1A", ["Tariffs raise costs."])
+
+    results = search_chunks(pg_conn, "Nike tariffs", None, ticker="NKE", mode="keyword")
+
+    assert [r["text"] for r in results] == ["Tariffs raise costs."]

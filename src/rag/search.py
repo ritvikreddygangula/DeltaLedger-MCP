@@ -4,7 +4,11 @@ Two rankers run in one SQL statement and are merged with reciprocal rank
 fusion (RRF): score = sum over rankers of 1 / (RRF_K + rank).
 - vector: cosine distance between the query embedding and each chunk's
   (finds "trade costs" for a question about "tariffs");
-- keyword: Postgres full-text search (finds exact names and figures).
+- keyword: Postgres full-text search (finds exact names and figures). Any
+  word of the question may match (OR), ranked by how many and how close,
+  after dropping words common to most of the searched chunks. Requiring
+  every word (AND) found almost nothing for plain-language questions:
+  filings say "we", not the company's name.
 RRF needs only ranks, not comparable scores, which is why it suits mixing a
 distance with a text-rank. A chunk both rankers like rises to the top.
 
@@ -23,6 +27,13 @@ RRF_K = 60
 CANDIDATES = 40  # each ranker's top-N fed into the fusion
 MAX_K = 10
 MAX_QUERY_CHARS = 300
+# Keyword search drops query words found in more than this share of the
+# searched chunks: a company's own name, "company", "fiscal" match almost
+# everything and only add noise. Chosen from the middle of a plateau
+# (8-15% all scored the same) on the retrieval eval's 24 questions, with
+# keyword-only search: hit@5 went from 21% (every word required) to 46%.
+MAX_TERM_SHARE = 0.10
+MIN_TERM_CHUNKS = 3  # never drop a word this rare, however small the corpus
 
 Mode = Literal["hybrid", "vector", "keyword"]
 
@@ -44,10 +55,15 @@ v AS (SELECT id, row_number() OVER (ORDER BY embedding <=> %(q)s::vector, id) AS
       ORDER BY embedding <=> %(q)s::vector, id LIMIT {CANDIDATES})"""
 
 _KEYWORD = f"""
-kw AS (SELECT id, row_number() OVER (ORDER BY ts_rank_cd(tsv, query) DESC, id) AS r
-       FROM f, websearch_to_tsquery('english', %(text)s) AS query
-       WHERE tsv @@ query
-       ORDER BY ts_rank_cd(tsv, query) DESC, id LIMIT {CANDIDATES})"""
+lex AS (SELECT DISTINCT unnest(tsvector_to_array(to_tsvector('english', %(text)s))) AS w),
+df AS (SELECT w, (SELECT count(*) FROM f WHERE f.tsv @@ to_tsquery('english', quote_literal(w))) AS n
+       FROM lex),
+kq AS (SELECT to_tsquery('english', string_agg(quote_literal(w), ' | ')) AS query
+       FROM df, (SELECT count(*) AS total FROM f) AS tot
+       WHERE n > 0 AND n <= GREATEST(tot.total * {MAX_TERM_SHARE}, {MIN_TERM_CHUNKS})),
+kw AS (SELECT f.id, row_number() OVER (ORDER BY ts_rank_cd(f.tsv, kq.query) DESC, f.id) AS r
+       FROM f, kq WHERE kq.query IS NOT NULL AND f.tsv @@ kq.query
+       ORDER BY ts_rank_cd(f.tsv, kq.query) DESC, f.id LIMIT {CANDIDATES})"""
 
 
 def validate_query(query: str) -> str:
