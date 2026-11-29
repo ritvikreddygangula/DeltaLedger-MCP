@@ -200,3 +200,48 @@ def test_get_client_points_at_openrouter(monkeypatch):
 
     assert str(client.base_url).rstrip("/") == OPENROUTER_BASE_URL
     assert client.api_key == "sk-or-test"
+
+
+def _rate_limited(retry_after: str | None = None) -> openai.APIStatusError:
+    request = httpx.Request("POST", OPENROUTER_BASE_URL + "/chat/completions")
+    headers = {"retry-after": retry_after} if retry_after else {}
+    return openai.APIStatusError(
+        "rate limited", response=httpx.Response(429, request=request, headers=headers), body=None
+    )
+
+
+def _wait_after(exc, attempt):
+    from types import SimpleNamespace as NS
+
+    from src.llm.client import retry_wait_seconds
+
+    outcome = NS(exception=lambda: exc, failed=True)
+    return retry_wait_seconds(NS(outcome=outcome, attempt_number=attempt))
+
+
+def test_rate_limit_waits_for_the_window_not_a_few_seconds():
+    # OpenRouter's new-account cap is 20 requests/minute per model: a 0.5-4s
+    # backoff retries inside the same window and fails every time.
+    waits = [_wait_after(_rate_limited(), n) for n in range(1, 6)]
+
+    assert waits[0] >= 5
+    assert waits == sorted(waits)
+    assert max(waits) <= 60 + 5  # capped, plus jitter
+
+
+def test_rate_limit_honors_retry_after_header():
+    assert 30 <= _wait_after(_rate_limited(retry_after="30"), 1) <= 35
+
+
+def test_other_retryable_errors_keep_a_short_backoff():
+    assert _wait_after(_status_error(503), 1) <= 4
+    assert _wait_after(ValueError("bad json"), 3) <= 4
+
+
+def test_rate_limited_call_gets_enough_attempts_to_outlast_a_window():
+    from src.llm.client import MAX_ATTEMPTS
+
+    client, completions = _client(*[_rate_limited()] * (MAX_ATTEMPTS - 1), _response(_Answer(answer="ok")))
+
+    assert _call(client).parsed == _Answer(answer="ok")
+    assert len(completions.calls) == MAX_ATTEMPTS
