@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How it works: the materiality engine case study</title>
+<meta name="description" content="The architecture, decisions, evals and costs behind materiality engine: 10-K diffing, verified quotes, hybrid search and a cost ledger.">
+<link rel="canonical" href="https://materiality-engine.vercel.app/how-it-works.html">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How materiality engine works">
+<meta property="og:description" content="The architecture, the decisions, the evals and the bill.">
+<meta property="og:url" content="https://materiality-engine.vercel.app/how-it-works.html">
+<meta property="og:image" content="https://materiality-engine.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How materiality engine works">
+<meta name="twitter:description" content="The architecture, the decisions, the evals and the bill.">
+<meta name="twitter:image" content="https://materiality-engine.vercel.app/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<script>(function(){var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){if(!d.classList.contains("motion-ready"))d.classList.remove("js-motion")},6000)}})();</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="frame">
+  <a class="brand" href="/" aria-label="materiality engine, home"><span class="sec" aria-hidden="true">§</span>materiality engine</a>
+  <nav class="nav" aria-label="Primary">
+    <a class="ul keep" href="/how-it-works.html" aria-current="page">How it works</a>
+    <a class="ul" href="/#live">Live findings</a>
+    <a class="ul" href="/#prove">Prove it</a>
+    <a class="ul" href="/#connect">Connect</a>
+    <a class="ul keep" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="case-hero" aria-labelledby="case-title">
+    <div class="wrap">
+      <h1 id="case-title" data-reveal>An AI analyst that has to show its work.</h1>
+      <p class="lede" data-reveal>A 10-K runs hundreds of pages and changes a little every year. Reading two of them side by side is slow, and asking a model to do it invites confident, made-up quotes. This system finds what changed, says why it matters, and is built so that a quote it can't prove never reaches you.</p>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="arch-title" style="padding-top:0">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">§ 01</span>
+      <h2 id="arch-title" data-reveal>The architecture</h2>
+      <p class="lede" data-reveal>Heavy work runs offline on a laptop. The public site only reads results, so a visitor can never trigger a model bill.</p>
+      <div class="arch" role="img" aria-label="Architecture: SEC EDGAR to pipeline to Supabase Postgres to Render API to this website and MCP clients">
+        <div class="lane"><b>Build, offline</b><div class="stations"><span class="st">SEC EDGAR<small>two newest 10-Ks</small></span><span class="to">→</span><span class="st">Align + diff<small>embeddings, difflib</small></span><span class="to">→</span><span class="st red">Classify + verify<small>gpt-5.4-mini via OpenRouter</small></span><span class="to">→</span><span class="st blue">Chunk + embed<small>3,374 passages</small></span></div></div>
+        <div class="lane"><b>Store</b><div class="stations"><span class="st">Supabase Postgres<small>filings, findings, llm_calls</small></span><span class="st blue">pgvector + full-text<small>chunks table</small></span></div></div>
+        <div class="lane"><b>Serve</b><div class="stations"><span class="st">FastAPI REST<small>/api/*</small></span><span class="st">MCP server<small>5 tools</small></span><span class="to">on</span><span class="st">Render<small>one uvicorn app</small></span></div></div>
+        <div class="lane"><b>Show</b><div class="stations"><span class="st">This site<small>Vercel, static</small></span><span class="st">Claude and other MCP clients</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="dec-title" style="padding-top:0">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">§ 02</span>
+      <h2 id="dec-title" data-reveal>Eight decisions, and why</h2>
+      <div class="decisions">
+        <article class="dec"><h3>Prove quotes with code, not with a second opinion</h3><div><p>Every quote the model cites is checked as a substring of the filing text, after folding whitespace, curly quotes and dashes. Only quotes that pass reach the second, skeptical model, which judges whether the claim is overstated.</p><p>A model can't be argued into a quote that isn't there. 169 of 236 findings have proven quotes; the rest are shown as unproven, never hidden.</p></div><aside>One rule for "same text" in <a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/quotes.py">src/quotes.py</a></aside></article>
+        <article class="dec"><h3>Diff first, then pay for tokens</h3><div><p>Sections are matched across years by meaning, then a line diff keeps only what changed plus two lines of context. The model reads the edit, not the whole 136,000-character risk section.</p><p>Results are cached by a hash of their exact inputs, so re-running an unchanged company costs nothing.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/agents/diffing.py">diffing.py</a></aside></article>
+        <article class="dec"><h3>Measure accuracy on real filings</h3><div><p>A golden set of 6 real 10-K pairs (24 hand-labelled section judgments) scores the pipeline: 94% precision and 94% recall, against free baselines that flag every section or flag by diff size.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/EVAL_REPORT.md">EVAL_REPORT.md</a></aside></article>
+        <article class="dec"><h3>Every model call has a price tag</h3><div><p>All chat and embedding calls go through one OpenRouter client and land in an <span class="mono">llm_calls</span> table with tokens, the exact dollar cost, the serving provider and any error.</p><p>That ledger turned "12 companies cost over $10" into a per-stage, per-section breakdown, and caught a run where half the calls were silently rate-limited.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/llm/client.py">llm/client.py</a></aside></article>
+        <article class="dec"><h3>Overlap chunks by exactly 500 characters</h3><div><p>Filing text is cut into 2,400-character passages that overlap by exactly 500. Any quote up to 500 characters therefore sits whole inside one passage, so proving a quote is a single <span class="mono">strpos</span> in SQL. A property test checks this on 300 random substrings.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/rag/chunking.py">chunking.py</a></aside></article>
+        <article class="dec"><h3>Search by meaning and by keyword, then merge</h3><div><p>One SQL statement ranks passages by pgvector cosine distance and by Postgres full-text rank, and fuses the two with reciprocal rank fusion.</p><p>The keyword side ignores words common to most of a company's passages, such as its own name. That moved keyword-only hits from 21% to 46% on the eval.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/rag/search.py">search.py</a></aside></article>
+        <article class="dec"><h3>Return passages, not answers</h3><div><p>The MCP <span class="mono">search_filings</span> tool returns sources. The asker's own model writes the answer and proves each quote with the free <span class="mono">verify_quote</span> tool.</p><p>The server's only model call is one query embedding, capped at 2,000 a day, falling back to keyword search instead of failing.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/src/api/mcp_server.py">mcp_server.py</a></aside></article>
+        <article class="dec"><h3>Three free services instead of five on AWS</h3><div><p>It started on Lambda, API Gateway, S3 and CloudFront with an export step between them. It now runs on Supabase, Render and Vercel with one database as the source of truth, and the API's responses were checked byte for byte against the old one before the switch.</p></div><aside><a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP/blob/main/render.yaml">render.yaml</a></aside></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="eval-title" style="padding-top:0">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">§ 03</span>
+      <h2 id="eval-title" data-reveal>The numbers</h2>
+      <div class="table-wrap">
+        <table>
+          <caption class="vh">Retrieval eval on 24 questions</caption>
+          <thead><tr><th scope="col">Search mode</th><th scope="col">Right passage in top 5</th><th scope="col">Questions in the filing's words</th><th scope="col">Reworded questions</th><th scope="col">MRR</th></tr></thead>
+          <tbody>
+            <tr><td>Meaning only (vector)</td><td class="n">46%</td><td class="n">50%</td><td class="n">42%</td><td class="n">0.23</td></tr>
+            <tr><td>Keyword only</td><td class="n">46%</td><td class="n">67%</td><td class="n">25%</td><td class="n">0.24</td></tr>
+            <tr><td><b>Hybrid (both, fused)</b></td><td class="n">50%</td><td class="n">58%</td><td class="n">42%</td><td class="n">0.31</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption class="vh">Who pays for what</caption>
+          <thead><tr><th scope="col">Action</th><th scope="col">Cost</th><th scope="col">Paid by</th></tr></thead>
+          <tbody>
+            <tr><td>Visiting this site, sample answers, checking a quote</td><td class="n">$0</td><td>nobody</td></tr>
+            <tr><td>An MCP search (one query embedding)</td><td class="n">≈ $0.0000002</td><td>the owner, capped at 2,000 a day</td></tr>
+            <tr><td>The answer written from the passages</td><td class="n">their model</td><td>the asker</td></tr>
+            <tr><td>Embedding all 3,374 passages, once</td><td class="n">≈ $0.05</td><td>the owner</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="lede" style="margin-top:40px"><a class="ul" href="/#prove">Try the quote checker <span class="arrow" aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="word" aria-label="materiality engine"><span class="sec" aria-hidden="true">§</span>materiality engine</p>
+  <div class="foot__row">
+    <p>Built by Ritvik Reddy Gangula. It surfaces what changed in SEC filings and why it might matter; it gives no investment advice.</p>
+    <nav aria-label="Footer">
+      <a class="ul" href="/">Home</a>
+      <a class="ul" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">Source on GitHub</a>
+      <a class="ul" href="https://materiality-engine-api.onrender.com/api/health" rel="noopener">API status</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>
