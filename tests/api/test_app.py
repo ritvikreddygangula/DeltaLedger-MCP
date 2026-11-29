@@ -37,3 +37,16 @@ def test_rest_and_mcp_both_served_from_one_app_across_requests(seeded_conn, patc
     assert report.json()["newer_filing"]["filing_date"] == "2025-11-01"
     assert mcp_init.status_code == 200
     assert mcp_init.json()["result"]["serverInfo"]["name"] == "materiality-engine"
+
+
+def test_api_import_does_not_load_tiktoken():
+    # Render installs the API without the pipeline group, so tiktoken is
+    # not there; importing the app must not need it.
+    import subprocess
+    import sys
+
+    out = subprocess.run(
+        [sys.executable, "-c", "import sys; import src.api.app; print('tiktoken' in sys.modules)"],
+        capture_output=True, text=True, check=True,
+    )
+    assert out.stdout.strip() == "False"

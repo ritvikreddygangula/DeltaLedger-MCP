@@ -50,7 +50,7 @@ kw AS (SELECT id, row_number() OVER (ORDER BY ts_rank_cd(tsv, query) DESC, id) A
        ORDER BY ts_rank_cd(tsv, query) DESC, id LIMIT {CANDIDATES})"""
 
 
-def _validate(query: str) -> str:
+def validate_query(query: str) -> str:
     q = query.strip()
     if not q:
         raise SearchError("query is empty")
@@ -71,7 +71,7 @@ def search_chunks(
     k: int = 5,
     mode: Mode = "hybrid",
 ) -> list[dict]:
-    text = _validate(query)
+    text = validate_query(query)
     k = max(1, min(k, MAX_K))
     if query_embedding is None:
         mode = "keyword"

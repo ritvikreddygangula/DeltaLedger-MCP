@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from ..observability import get_logger, log_event
+from ..rag.verify import verify_quote
 from .db_pool import connection
 from .queries import get_finding, get_report, list_curated_tickers
 
@@ -85,3 +86,9 @@ def read_finding(finding_id: int, conn=Depends(_get_conn)) -> dict:
     if finding is None:
         raise HTTPException(status_code=404, detail=f"No finding with id {finding_id}")
     return finding
+
+
+@app.get("/verify")
+def read_verify(ticker: str, quote: str, conn=Depends(_get_conn)) -> dict:
+    """Free (no model call): is `quote` word-for-word in the company's 10-Ks?"""
+    return verify_quote(conn, quote, ticker)
