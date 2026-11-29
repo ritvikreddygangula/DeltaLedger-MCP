@@ -1,8 +1,8 @@
 import dataclasses
 import json
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
-from typing import Callable
 
 import psycopg
 from langgraph.graph import END, START, StateGraph

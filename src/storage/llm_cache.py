@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import psycopg
 
@@ -34,6 +34,6 @@ def set_cached(
         """INSERT INTO llm_cache (cache_key, kind, output_json, model, prompt_version, created_at)
            VALUES (%s, %s, %s, %s, %s, %s)
            ON CONFLICT (cache_key) DO NOTHING""",
-        (cache_key, kind, output_json, model, prompt_version, datetime.now(timezone.utc)),
+        (cache_key, kind, output_json, model, prompt_version, datetime.now(UTC)),
     )
     conn.commit()

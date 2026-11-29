@@ -93,7 +93,7 @@ def test_health_returns_503_when_db_unreachable(monkeypatch):
 def test_health_returns_503_when_database_url_missing(monkeypatch):
     # The real pool path, not a stub: a missing DATABASE_URL must degrade
     # the health check, not crash the request.
-    import src.api.db_pool as db_pool
+    from src.api import db_pool
 
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setattr(db_pool, "_pool", None)

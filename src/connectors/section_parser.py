@@ -178,7 +178,7 @@ def _select_real_headings(
         indices_by_item.setdefault(candidate.item_key, []).append(i)
 
     selected = []
-    for item_key, indices in indices_by_item.items():
+    for indices in indices_by_item.values():
         qualifying = [i for i in indices if gaps[i] is None or gaps[i] >= min_gap_chars]
         chosen = min(qualifying) if qualifying else max(indices)
         selected.append(ordered[chosen])

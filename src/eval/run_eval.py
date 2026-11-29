@@ -200,8 +200,10 @@ def _cost_section(case_costs: list[tuple[GoldenSetCase, CostSummary]]) -> list[s
     lines += [
         f"| **Total** | {total_calls} | | | **${total_cost:.4f}** |",
         "",
-        f"Average per filing pair: ${total_cost / len(case_costs):.4f}. Embed, classify and"
-        " verify calls, as reported by OpenRouter; the Ragas judge is not included.",
+        (
+            f"Average per filing pair: ${total_cost / len(case_costs):.4f}. Embed, classify and"
+            " verify calls, as reported by OpenRouter; the Ragas judge is not included."
+        ),
     ]
     if unpriced:
         lines.append(f"{unpriced} call(s) reported no cost (failed calls), so the total is a lower bound.")
@@ -243,31 +245,39 @@ def format_report(
         lines.append(f"| {name} | {_pct(baseline_report.precision)} | {_pct(baseline_report.recall)} |")
     lines += [
         "",
-        "(`always_flag` predicts every evaluable section is material -- the floor."
-        " `diff_size` predicts material only if the section's diff exceeds a size"
-        " threshold, no model call either. Neither costs anything to re-run.)",
+        (
+            "(`always_flag` predicts every evaluable section is material -- the floor."
+            " `diff_size` predicts material only if the section's diff exceeds a size"
+            " threshold, no model call either. Neither costs anything to re-run.)"
+        ),
         "",
         "## Confidence calibration",
         "",
         f"- Avg confidence, true positives: {_confidence(report.avg_confidence_tp)}",
         f"- Avg confidence, false positives: {_confidence(report.avg_confidence_fp)}",
         "",
-        "(True positives should score meaningfully higher than false positives on"
-        " average -- that's what makes 'confidence' a real signal rather than a"
-        " number an LLM made up.)",
+        (
+            "(True positives should score meaningfully higher than false positives on"
+            " average -- that's what makes 'confidence' a real signal rather than a"
+            " number an LLM made up.)"
+        ),
         "",
         "## Ragas scores",
         "",
         f"- Faithfulness: {_pct(ragas_report.faithfulness)}",
         f"- Answer correctness: {_pct(ragas_report.answer_correctness)}",
-        f"- Scored over {ragas_report.n_samples} finding(s) (the TP cases above -- "
-        "sections with an expected, credible finding to score)",
+        (
+            f"- Scored over {ragas_report.n_samples} finding(s) (the TP cases above -- "
+            "sections with an expected, credible finding to score)"
+        ),
         "",
-        "(Faithfulness checks whether a finding's reasoning is actually grounded in"
-        " the diffed section text the classifier saw, independent of and at finer"
-        " grain than the Verifier's own verbatim-excerpt check. Answer correctness"
-        " compares that reasoning against this golden set's hand-written ground-truth"
-        " note.)",
+        (
+            "(Faithfulness checks whether a finding's reasoning is actually grounded in"
+            " the diffed section text the classifier saw, independent of and at finer"
+            " grain than the Verifier's own verbatim-excerpt check. Answer correctness"
+            " compares that reasoning against this golden set's hand-written ground-truth"
+            " note.)"
+        ),
         "",
     ]
     if case_costs:

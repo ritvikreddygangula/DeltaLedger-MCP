@@ -10,9 +10,8 @@ uv dependency group, not installed by default) and a different failure mode
 pipeline run itself).
 """
 
-from dataclasses import dataclass
-
 import os
+from dataclasses import dataclass
 
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from ragas import EvaluationDataset, SingleTurnSample, evaluate
@@ -21,10 +20,10 @@ from ragas.llms import LangchainLLMWrapper
 from ragas.metrics import AnswerCorrectness, Faithfulness
 
 from ..agents.classifier import DEFAULT_CHAT_MODEL
-from ..embeddings.client import DEFAULT_MODEL as DEFAULT_EMBEDDING_MODEL
-from ..llm.client import OPENROUTER_BASE_URL
 from ..agents.diffing import diff_sections
 from ..agents.verifier import VerifiedFinding
+from ..embeddings.client import DEFAULT_MODEL as DEFAULT_EMBEDDING_MODEL
+from ..llm.client import OPENROUTER_BASE_URL
 from .golden_set import GoldenSetCase
 
 
