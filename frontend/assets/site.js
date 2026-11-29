@@ -1,4 +1,4 @@
-/* materiality-engine — site script. One clock (gsap.ticker), one driver per
+/* Delta Ledger — site script. One clock (gsap.ticker), one driver per
    signature. Without GSAP or with reduced motion, every element is already
    in its finished, readable state (see site.css): motion only adds. */
 {
@@ -407,7 +407,7 @@
   const copyBtn = $("#copy-btn");
   if (copyBtn) copyBtn.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(`claude mcp add --transport http materiality-engine ${MCP_URL}`);
+      await navigator.clipboard.writeText(`claude mcp add --transport http delta-ledger ${MCP_URL}`);
       copyBtn.textContent = "Copied";
     } catch { copyBtn.textContent = "Select the command above to copy it"; }
     setTimeout(() => (copyBtn.textContent = "Copy the command"), 2200);

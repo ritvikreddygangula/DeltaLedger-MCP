@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>materiality engine: every 10-K change, redlined and proven</title>
+<title>Delta Ledger: every 10-K change, redlined and proven</title>
 <meta name="description" content="An AI system that compares two SEC 10-K filings, flags what changed and why it matters, and proves every quote word for word.">
 <link rel="canonical" href="https://materiality-engine.vercel.app/">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
-<meta property="og:title" content="materiality engine">
+<meta property="og:title" content="Delta Ledger">
 <meta property="og:description" content="Every change in a 10-K, redlined. Every quote, proven word for word.">
 <meta property="og:url" content="https://materiality-engine.vercel.app/">
 <meta property="og:image" content="https://materiality-engine.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="materiality engine">
+<meta name="twitter:title" content="Delta Ledger">
 <meta name="twitter:description" content="Every change in a 10-K, redlined. Every quote, proven word for word.">
 <meta name="twitter:image" content="https://materiality-engine.vercel.app/og.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -22,13 +22,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css">
 <script>(function(){var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){if(!d.classList.contains("motion-ready"))d.classList.remove("js-motion")},6000)}})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"materiality engine","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Compares sequential SEC 10-K filings, classifies material changes with an LLM, verifies every quote verbatim, and offers cited search over MCP.","url":"https://materiality-engine.vercel.app/","author":{"@type":"Person","name":"Ritvik Reddy Gangula"},"codeRepository":"https://github.com/ritvikreddygangula/DeltaLedger-MCP"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Delta Ledger","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Compares sequential SEC 10-K filings, classifies material changes with an LLM, verifies every quote verbatim, and offers cited search over MCP.","url":"https://materiality-engine.vercel.app/","author":{"@type":"Person","name":"Ritvik Reddy Gangula"},"codeRepository":"https://github.com/ritvikreddygangula/DeltaLedger-MCP"}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="frame">
-  <a class="brand" href="/" aria-label="materiality engine, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>materiality engine</a>
+  <a class="brand" href="/" aria-label="Delta Ledger, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</a>
   <nav class="nav" aria-label="Primary">
     <a class="ul keep" href="/how-it-works.html">How it works</a>
     <a class="ul" href="#live">Live findings</a>
@@ -141,7 +141,7 @@
       <p class="lede" data-reveal>The same backend is an MCP server. Your model searches the filings and proves its own quotes.</p>
       <div class="connect">
         <div>
-          <pre class="term" aria-label="Example terminal session"><span class="p">$</span> claude mcp add --transport http materiality-engine <span class="y mcp-url">https://materiality-engine-api.onrender.com/mcp</span>
+          <pre class="term" aria-label="Example terminal session"><span class="p">$</span> claude mcp add --transport http delta-ledger <span class="y mcp-url">https://materiality-engine-api.onrender.com/mcp</span>
 <span class="p">$</span> claude
 <span class="p">&gt;</span> is nike worried about tariffs? quote the 10-k
 <span class="g">● search_filings("tariffs", ticker="NKE")</span>
@@ -164,7 +164,7 @@
 </main>
 
 <footer class="foot">
-  <p class="word" aria-label="materiality engine"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>materiality engine</p>
+  <p class="word" aria-label="Delta Ledger"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</p>
   <div class="foot__row">
     <p>Built by Ritvik Reddy Gangula. It surfaces what changed in SEC filings and why it might matter; it gives no investment advice.</p>
     <nav aria-label="Footer">
