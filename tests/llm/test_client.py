@@ -161,13 +161,16 @@ def test_non_retryable_error_fails_fast_and_reports_a_failed_call():
 
 
 def test_exhausted_retries_report_a_failed_call():
-    client, completions = _client(_status_error(500), _status_error(500), _status_error(500))
+    from src.llm.client import MAX_ATTEMPTS
+
+    client, completions = _client(*[_status_error(500)] * MAX_ATTEMPTS)
 
     result = _call(client)
 
     assert result.parsed is None
-    assert len(completions.calls) == 3
+    assert len(completions.calls) == MAX_ATTEMPTS
     assert result.usage.succeeded is False
+    assert result.usage.error == "APIStatusError:500"
 
 
 @pytest.mark.parametrize(
@@ -245,3 +248,9 @@ def test_rate_limited_call_gets_enough_attempts_to_outlast_a_window():
 
     assert _call(client).parsed == _Answer(answer="ok")
     assert len(completions.calls) == MAX_ATTEMPTS
+
+
+def test_sdk_retries_are_off_so_only_one_policy_retries(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+
+    assert get_client().max_retries == 0

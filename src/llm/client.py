@@ -14,6 +14,7 @@ estimated from a price table that goes stale.
 from __future__ import annotations
 
 import os
+import random
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -22,7 +23,7 @@ from typing import Any
 import openai
 from openai import OpenAI
 from pydantic import BaseModel
-from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity import RetryCallState, retry, retry_if_exception, stop_after_attempt
 
 from ..observability import get_logger, log_event
 
@@ -68,7 +69,10 @@ def get_client() -> OpenAI:
             "OPENROUTER_API_KEY is required for classify/verify calls. "
             "Create a key at https://openrouter.ai/keys and add it to .env."
         )
-    return OpenAI(base_url=OPENROUTER_BASE_URL, api_key=api_key)
+    # max_retries=0: retries are handled once, below, by one policy that
+    # knows about OpenRouter's per-minute limits. The SDK's own default of 2
+    # quick retries would multiply with ours.
+    return OpenAI(base_url=OPENROUTER_BASE_URL, api_key=api_key, max_retries=0)
 
 
 def is_retryable(exc: BaseException) -> bool:
@@ -81,10 +85,42 @@ def is_retryable(exc: BaseException) -> bool:
     return True
 
 
+# A rate-limited call needs enough attempts to outlast a one-minute window.
+MAX_ATTEMPTS = 6
+_RATE_LIMIT_BASE_SECONDS = 5.0
+_RATE_LIMIT_CAP_SECONDS = 60.0
+_JITTER_SECONDS = 5.0
+
+
+def retry_wait_seconds(retry_state: RetryCallState) -> float:
+    """How long to wait before the next attempt.
+
+    A 429 waits for the rate-limit window: Retry-After when the response
+    sends it, otherwise 5s, 10s, 20s, 40s, then 60s, plus jitter so
+    concurrent workers don't all retry in the same instant. Found the hard
+    way: OpenRouter limits new accounts to 20 requests/minute per model, and
+    the old 0.5-4s backoff retried inside the same window, so half an eval
+    run's classify calls failed. Everything else (5xx, malformed JSON) keeps
+    the short backoff.
+    """
+    exc = retry_state.outcome.exception() if retry_state.outcome else None
+    attempt = retry_state.attempt_number
+    if isinstance(exc, openai.APIStatusError) and exc.status_code == 429:
+        retry_after = exc.response.headers.get("retry-after")
+        try:
+            base = float(retry_after) if retry_after else None
+        except ValueError:
+            base = None
+        if base is None:
+            base = min(_RATE_LIMIT_CAP_SECONDS, _RATE_LIMIT_BASE_SECONDS * 2 ** (attempt - 1))
+        return base + random.uniform(0, _JITTER_SECONDS)
+    return min(4.0, 0.5 * 2 ** (attempt - 1))
+
+
 @retry(
     retry=retry_if_exception(is_retryable),
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=0.5, max=4),
+    stop=stop_after_attempt(MAX_ATTEMPTS),
+    wait=retry_wait_seconds,
     reraise=True,
 )
 def _parse_with_retry(client: OpenAI, **kwargs: Any):
