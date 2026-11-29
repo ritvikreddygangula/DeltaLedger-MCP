@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://materiality-engine.vercel.app/sitemap.xml
