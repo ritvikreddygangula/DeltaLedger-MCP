@@ -30,11 +30,11 @@
 <header class="frame">
   <a class="brand" href="/" aria-label="Delta Ledger, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="tri" d="M16 4.5 28.5 27.5h-25z"/><rect class="s" x="0.5" y="16.2" width="31" height="3.2" rx="0.4"/></svg>Delta Ledger</a>
   <nav class="nav" aria-label="Primary">
+    <a class="ul" href="#connect">Use in Claude</a>
     <a class="ul keep" href="/how-it-works.html">How it works</a>
     <a class="ul" href="#live">Live findings</a>
     <a class="ul" href="#prove">Prove it</a>
-    <a class="ul" href="#connect">Connect</a>
-    <a class="ul keep" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+        <a class="ul keep" href="https://github.com/ritvikreddygangula/DeltaLedger-MCP" rel="noopener">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
     <button class="theme" id="theme-btn" type="button" aria-pressed="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   </nav>
 </header>
@@ -50,6 +50,7 @@
           <a class="btn solid" href="#live">See live findings <span class="arrow" aria-hidden="true">→</span></a>
           <a class="btn" href="#prove">Check a quote yourself</a>
         </div>
+        <div class="install"><span class="lbl">Use it in Claude</span><code id="install-cmd">claude mcp add --transport http delta-ledger https://materiality-engine-api.onrender.com/mcp</code><button type="button" class="copy-cmd" aria-label="Copy the install command">Copy</button></div>
         <div class="cue" aria-hidden="true"><span class="bar"><i></i></span><span id="cue-text">Scroll to redline the filing</span></div>
       </div>
 
@@ -65,9 +66,36 @@
     </div>
   </section>
 
+  <section class="band" id="connect" aria-labelledby="connect-title">
+    <div class="wrap">
+      <span class="rail" aria-hidden="true">02</span>
+      <h2 id="connect-title" data-reveal>Plug it into Claude.</h2>
+      <p class="lede" data-reveal>The same backend is an MCP server. Your model searches the filings and proves its own quotes.</p>
+      <div class="connect">
+        <div>
+          <pre class="term" aria-label="Example terminal session"><span class="p">$</span> claude mcp add --transport http delta-ledger <span class="y mcp-url">https://materiality-engine-api.onrender.com/mcp</span>
+<span class="p">$</span> claude
+<span class="p">&gt;</span> is nike worried about tariffs? quote the 10-k
+<span class="g">● search_filings("tariffs", ticker="NKE")</span>
+<span class="g">● verify_quote("…tariffs and trade policies…", "NKE")</span>
+  ✓ found word for word, NKE 10-K Item 1A</pre>
+          <button class="btn copy" type="button" id="copy-btn">Copy the command</button>
+          <p class="small" style="margin-top:10px">Example session, not a live embed. The free server can take up to a minute to wake.</p>
+        </div>
+        <dl class="tools">
+          <div><dt>list_tickers()</dt><dd>The companies with an analysis ready.</dd></div>
+          <div><dt>get_materiality_report(ticker)</dt><dd>Both filings and every finding: tier, reasoning, confidence and quotes.</dd></div>
+          <div><dt>get_finding_citation(finding_id)</dt><dd>One finding in full, with its source citation.</dd></div>
+          <div><dt>search_filings(query, ticker?)<span class="new">new</span></dt><dd>Meaning plus keyword search over the filing text. Returns passages with SEC links, never a made-up answer.</dd></div>
+          <div><dt>verify_quote(quote, ticker)<span class="new">new</span></dt><dd>Proves a sentence is word for word in the 10-K and says where. Free, no model call.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
   <section class="band" id="how" aria-labelledby="how-title">
     <div class="wrap">
-      <span class="rail" aria-hidden="true">§ 02</span>
+      <span class="rail" aria-hidden="true">03</span>
       <h2 id="how-title" data-reveal>Six passes, and the last one doesn't trust the others.</h2>
       <p class="lede" data-reveal>A blackline is how lawyers compare two drafts. This builds one for each company's last two 10-Ks, then checks its own work.</p>
       <div class="pipe" id="pipe">
@@ -87,7 +115,7 @@
 
   <section class="band" id="live" aria-labelledby="live-title" style="padding-top:0">
     <div class="wrap">
-      <span class="rail" aria-hidden="true">§ 03</span>
+      <span class="rail" aria-hidden="true">04</span>
       <h2 id="live-title" data-reveal>Live findings, straight from the API.</h2>
       <p class="lede" data-reveal>Every company, its latest two 10-Ks and what changed between them. Open one to see the redlines and whether each quote was proven.</p>
       <div class="idx" id="index" aria-live="polite"><p class="idx__status" id="index-status">Loading companies…</p></div>
@@ -96,7 +124,7 @@
 
   <section class="band" id="prove" aria-labelledby="prove-title" style="padding-top:0">
     <div class="wrap">
-      <span class="rail" aria-hidden="true">§ 04</span>
+      <span class="rail" aria-hidden="true">05</span>
       <h2 id="prove-title" data-reveal>Don't trust it. Check it.</h2>
       <p class="lede" data-reveal>Ask the filings a question and every sentence of the answer comes with its source. Or paste any sentence and see if it's really in the 10-K.</p>
       <div class="prove">
@@ -121,7 +149,7 @@
 
   <section class="band ink" id="numbers" aria-labelledby="numbers-title">
     <div class="wrap">
-      <span class="rail" aria-hidden="true">§ 05</span>
+      <span class="rail" aria-hidden="true">06</span>
       <h2 id="numbers-title" data-reveal>Measured, not claimed.</h2>
       <p class="lede" data-reveal>Every number here comes from a test or a query you can rerun from the repo.</p>
       <div class="nums">
@@ -135,32 +163,6 @@
     </div>
   </section>
 
-  <section class="band" id="connect" aria-labelledby="connect-title">
-    <div class="wrap">
-      <span class="rail" aria-hidden="true">§ 06</span>
-      <h2 id="connect-title" data-reveal>Plug it into Claude.</h2>
-      <p class="lede" data-reveal>The same backend is an MCP server. Your model searches the filings and proves its own quotes.</p>
-      <div class="connect">
-        <div>
-          <pre class="term" aria-label="Example terminal session"><span class="p">$</span> claude mcp add --transport http delta-ledger <span class="y mcp-url">https://materiality-engine-api.onrender.com/mcp</span>
-<span class="p">$</span> claude
-<span class="p">&gt;</span> is nike worried about tariffs? quote the 10-k
-<span class="g">● search_filings("tariffs", ticker="NKE")</span>
-<span class="g">● verify_quote("…tariffs and trade policies…", "NKE")</span>
-  ✓ found word for word, NKE 10-K Item 1A</pre>
-          <button class="btn copy" type="button" id="copy-btn">Copy the command</button>
-          <p class="small" style="margin-top:10px">Example session, not a live embed. The free server can take up to a minute to wake.</p>
-        </div>
-        <dl class="tools">
-          <div><dt>list_tickers()</dt><dd>The companies with an analysis ready.</dd></div>
-          <div><dt>get_materiality_report(ticker)</dt><dd>Both filings and every finding: tier, reasoning, confidence and quotes.</dd></div>
-          <div><dt>get_finding_citation(finding_id)</dt><dd>One finding in full, with its source citation.</dd></div>
-          <div><dt>search_filings(query, ticker?)<span class="new">new</span></dt><dd>Meaning plus keyword search over the filing text. Returns passages with SEC links, never a made-up answer.</dd></div>
-          <div><dt>verify_quote(quote, ticker)<span class="new">new</span></dt><dd>Proves a sentence is word for word in the 10-K and says where. Free, no model call.</dd></div>
-        </dl>
-      </div>
-    </div>
-  </section>
 
 </main>
 

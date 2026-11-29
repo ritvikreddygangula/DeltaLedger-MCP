@@ -422,14 +422,15 @@
     if (!indexEl) fetch(`${API_BASE}/tickers`).then((r) => r.json()).then((t) => { tickersForCheck.push(...t); fillCheckTickers(); }).catch(() => {});
   }
 
-  // ---------- copy MCP command ----------
-  const copyBtn = $("#copy-btn");
-  if (copyBtn) copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(`claude mcp add --transport http delta-ledger ${MCP_URL}`);
-      copyBtn.textContent = "Copied";
-    } catch { copyBtn.textContent = "Select the command above to copy it"; }
-    setTimeout(() => (copyBtn.textContent = "Copy the command"), 2200);
+  // ---------- copy the MCP install command (hero strip + Connect section) ----------
+  const CMD = `claude mcp add --transport http delta-ledger ${MCP_URL}`;
+  $$(".copy-cmd, #copy-btn").forEach((btn) => {
+    const label = btn.textContent;
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(CMD); btn.textContent = "Copied"; }
+      catch { btn.textContent = "Select it to copy"; }
+      setTimeout(() => (btn.textContent = label), 2000);
+    });
   });
 
   // ---------- 404: strike the requested path ----------
