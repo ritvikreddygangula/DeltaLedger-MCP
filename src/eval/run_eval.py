@@ -80,12 +80,12 @@ KNOWN_LIMITATIONS = """## Known limitations
 def _case_ledger(run_id: str | None, run_label: str):
     """An in-memory CostLedger that, when DATABASE_URL is set, also writes
     every call to the llm_calls table. Each case gets its own connection,
-    since cases run concurrently."""
+    since cases run concurrently. The schema must already exist: see
+    run_eval(), which creates it once up front."""
     if run_id is None or not os.environ.get("DATABASE_URL"):
         yield CostLedger()
         return
     with get_connection() as conn:
-        init_db(conn)
         yield CostLedger(persist=make_postgres_sink(conn, run_id=run_id, run_label=run_label))
 
 
@@ -141,6 +141,11 @@ def run_eval(
 
     load_dotenv()  # pytest doesn't load .env automatically the way our scripts do
     cases = load_golden_set(golden_set_dir)
+    if os.environ.get("DATABASE_URL"):
+        # Once, before the cases fan out: concurrent CREATE TABLE IF NOT
+        # EXISTS from several connections deadlocks in Postgres.
+        with get_connection() as conn:
+            init_db(conn)
     with ThreadPoolExecutor(max_workers=CASE_MAX_WORKERS) as executor:
         # executor.map preserves input order in its output regardless of
         # which case finishes first, so zip(cases, ...) still pairs each
