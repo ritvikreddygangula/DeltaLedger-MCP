@@ -1,7 +1,9 @@
+import time
+
 import tiktoken
 from openai import OpenAI
 
-from ..llm.client import get_client
+from ..llm.client import LLMUsage, UsageSink, _describe, get_client
 
 # OpenAI's text-embedding-3-small, served through OpenRouter: the same model
 # and the same 1536-dim vectors as calling OpenAI directly, but billed to the
@@ -27,7 +29,10 @@ def _truncate_to_token_limit(text: str, model: str) -> str:
 
 
 def get_embeddings(
-    texts: list[str], client: OpenAI | None = None, model: str = DEFAULT_MODEL
+    texts: list[str],
+    client: OpenAI | None = None,
+    model: str = DEFAULT_MODEL,
+    on_usage: UsageSink | None = None,
 ) -> list[list[float]]:
     """Section bodies (e.g. a full Risk Factors section) can easily exceed
     the embedding model's 8192-token input limit, so each text is truncated
@@ -35,9 +40,45 @@ def get_embeddings(
     sections is an acceptable trade-off for this similarity-preview pipeline,
     not for the LLM-based classifier agents (a later Part), which will read
     full section text directly rather than through an embedding.
+
+    on_usage, when given, receives one LLMUsage record (stage "embed") per
+    call, the same record the chat stages produce, so embedding spend shows
+    up in the llm_calls ledger next to classify and verify. Unlike the chat
+    stages, a failure here still raises: alignment can't proceed without
+    vectors.
     """
     client = client or get_client()
     truncated = [_truncate_to_token_limit(t, model) for t in texts]
-    response = client.embeddings.create(model=model, input=truncated)
+    started = time.perf_counter()
+    try:
+        response = client.embeddings.create(model=model, input=truncated)
+    except Exception as exc:
+        if on_usage is not None:
+            on_usage(_usage(model, None, started, error=_describe(exc)))
+        raise
+    if on_usage is not None:
+        on_usage(_usage(model, response, started))
     ordered = sorted(response.data, key=lambda item: item.index)
     return [item.embedding for item in ordered]
+
+
+def _usage(model: str, response, started: float, error: str | None = None) -> LLMUsage:
+    raw = getattr(response, "usage", None)
+    cost = getattr(raw, "cost", None)
+    return LLMUsage(
+        stage="embed",
+        item_key=None,
+        # The model OpenRouter reports serving ("text-embedding-3-small"),
+        # falling back to the requested id without its vendor prefix.
+        model=getattr(response, "model", None) or model.removeprefix("openai/"),
+        provider=getattr(response, "provider", None),
+        input_tokens=getattr(raw, "prompt_tokens", None),
+        output_tokens=None,
+        reasoning_tokens=None,
+        cached_tokens=None,
+        cost_usd=float(cost) if cost is not None else None,
+        latency_ms=(time.perf_counter() - started) * 1000,
+        succeeded=error is None,
+        generation_id=getattr(response, "id", None),
+        error=error,
+    )

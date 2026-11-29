@@ -117,3 +117,56 @@ def test_default_client_is_the_openrouter_client(monkeypatch):
     monkeypatch.setattr(module, "get_client", lambda: stub)
 
     assert get_embeddings(["hello"]) == [[0.5]]
+
+
+class _UsageEmbeddings:
+    """Mimics OpenRouter's embeddings response: it reports the served model
+    without the "openai/" prefix, plus token usage and exact cost."""
+
+    def __init__(self, raises=None):
+        self._raises = raises
+
+    def create(self, model, input):
+        if self._raises:
+            raise self._raises
+        response = _StubEmbeddingResponse([_StubEmbeddingData([0.1], i) for i in range(len(input))])
+        response.model = "text-embedding-3-small"
+        response.provider = "OpenAI"
+        response.id = "gen-emb"
+        response.usage = type("U", (), {"prompt_tokens": 9, "cost": 1.8e-07})()
+        return response
+
+
+class _UsageClient:
+    def __init__(self, raises=None):
+        self.embeddings = _UsageEmbeddings(raises)
+
+
+def test_reports_one_usage_record_per_embedding_call():
+    seen = []
+
+    get_embeddings(["a", "b"], client=_UsageClient(), on_usage=seen.append)
+
+    assert len(seen) == 1
+    usage = seen[0]
+    assert usage.stage == "embed"
+    assert usage.model == "text-embedding-3-small"
+    assert usage.provider == "OpenAI"
+    assert usage.input_tokens == 9
+    assert usage.output_tokens is None  # embeddings produce no output tokens
+    assert usage.cost_usd == 1.8e-07
+    assert usage.succeeded is True
+    assert usage.generation_id == "gen-emb"
+
+
+def test_failed_embedding_call_is_recorded_and_still_raises():
+    import pytest
+
+    seen = []
+
+    with pytest.raises(RuntimeError, match="boom"):
+        get_embeddings(["a"], client=_UsageClient(raises=RuntimeError("boom")), on_usage=seen.append)
+
+    assert [(u.stage, u.succeeded, u.error, u.model) for u in seen] == [
+        ("embed", False, "RuntimeError", "text-embedding-3-small"),
+    ]

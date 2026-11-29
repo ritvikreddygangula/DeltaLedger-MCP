@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS llm_cache (
     created_at TIMESTAMPTZ NOT NULL
 );
 
--- One row per chat-model call (classify / verify), with the exact cost
+-- One row per model call (embed / classify / verify), with the model used
+-- and the exact cost
 -- OpenRouter reported. Failed calls are recorded too (succeeded = false),
 -- with NULL tokens/cost when no response came back. cost_usd is NUMERIC so
 -- summing many sub-cent amounts doesn't drift the way floats do.

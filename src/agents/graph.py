@@ -195,17 +195,20 @@ def _cached_verify(verify_fn: VerifyFn, conn: psycopg.Connection) -> VerifyFn:
 
 
 def build_graph(
-    embed_fn: EmbedFn = get_embeddings,
+    embed_fn: EmbedFn | None = None,
     classify_fn: ClassifyFn | None = None,
     verify_fn: VerifyFn | None = None,
     threshold: float = DEFAULT_MATCH_THRESHOLD,
     cache_conn: psycopg.Connection | None = None,
     on_usage: UsageSink | None = None,
 ):
-    """on_usage receives one LLMUsage record per real chat call made by
-    the default classify/verify stages (cache hits make no call, so they
-    produce no record). It is ignored when a custom classify_fn/verify_fn
-    is passed, since those decide for themselves what to call."""
+    """on_usage receives one LLMUsage record per real model call made by
+    the default embed/classify/verify stages (cache hits make no call, so
+    they produce no record). It is ignored for any stage given a custom
+    embed_fn/classify_fn/verify_fn, since those decide for themselves what
+    to call."""
+    if embed_fn is None:
+        embed_fn = partial(get_embeddings, on_usage=on_usage)
     if classify_fn is None:
         classify_fn = partial(classify_alignment, on_usage=on_usage)
     if verify_fn is None:

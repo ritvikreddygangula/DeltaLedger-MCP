@@ -201,9 +201,8 @@ def _cost_section(case_costs: list[tuple[GoldenSetCase, CostSummary]]) -> list[s
     lines += [
         f"| **Total** | {total_calls} | | | **${total_cost:.4f}** |",
         "",
-        f"Average per filing pair: ${total_cost / len(case_costs):.4f}. Classify and verify"
-        " calls only, as reported by OpenRouter; embeddings and the Ragas judge are not"
-        " included.",
+        f"Average per filing pair: ${total_cost / len(case_costs):.4f}. Embed, classify and"
+        " verify calls, as reported by OpenRouter; the Ragas judge is not included.",
     ]
     if unpriced:
         lines.append(f"{unpriced} call(s) reported no cost (failed calls), so the total is a lower bound.")
@@ -321,7 +320,7 @@ def main() -> None:
         encoding="utf-8",
     )
     total_cost = sum(c.cost_usd for _, c in case_costs)
-    print(f"Classify+verify cost: ${total_cost:.4f} across {len(case_costs)} filing pairs")
+    print(f"Pipeline LLM cost: ${total_cost:.4f} across {len(case_costs)} filing pairs")
     print(f"Precision: {_pct(report.precision)}  Recall: {_pct(report.recall)}")
     print(f"TP={report.tp} FP={report.fp} FN={report.fn} TN={report.tn}")
     print(f"Avg confidence TP={_confidence(report.avg_confidence_tp)} FP={_confidence(report.avg_confidence_fp)}")

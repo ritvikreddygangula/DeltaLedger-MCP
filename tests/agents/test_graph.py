@@ -544,3 +544,33 @@ def test_on_usage_receives_every_real_classify_and_verify_call(monkeypatch):
     assert len(result["verified_findings"]) == 1
     assert [r.stage for r in ledger.records] == ["classify", "verify"]
     assert ledger.totals().cost_usd == 0.004
+
+
+def test_on_usage_receives_the_default_embedding_calls(monkeypatch):
+    from types import SimpleNamespace
+
+    import src.embeddings.openai_client as embeddings_module
+    from src.llm.ledger import CostLedger
+
+    def create(model, input):
+        return SimpleNamespace(
+            data=[SimpleNamespace(embedding=[1.0, 0.0], index=i) for i in range(len(input))],
+            model="text-embedding-3-small", provider="OpenAI", id="gen-emb",
+            usage=SimpleNamespace(prompt_tokens=7, cost=1e-07),
+        )
+
+    stub = SimpleNamespace(embeddings=SimpleNamespace(create=create))
+    monkeypatch.setattr(embeddings_module, "get_client", lambda: stub)
+    ledger = CostLedger()
+
+    graph = build_graph(classify_fn=_no_op_classify, verify_fn=_no_op_verify, on_usage=ledger)
+    graph.invoke({
+        "older_sections": [_section("1A", "old")],
+        "newer_sections": [_section("1A", "new")],
+    })
+
+    # One call for the older filing's sections, one for the newer filing's.
+    assert [(r.stage, r.model) for r in ledger.records] == [
+        ("embed", "text-embedding-3-small"),
+        ("embed", "text-embedding-3-small"),
+    ]
