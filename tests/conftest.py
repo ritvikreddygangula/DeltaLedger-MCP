@@ -36,3 +36,4 @@ def _no_retry_backoff(monkeypatch):
     from src.llm import client
 
     monkeypatch.setattr(client._parse_with_retry.retry, "wait", wait_none())
+    monkeypatch.setattr(client.embed_with_retry.retry, "wait", wait_none())

@@ -35,7 +35,9 @@ def embed_query_within_budget(conn: psycopg.Connection, query: str) -> list[floa
     if used >= MAX_SERVER_EMBEDS_PER_DAY:
         return None
     try:
-        [vector] = get_embeddings([query], on_usage=make_postgres_sink(conn, run_id=run_id, run_label="mcp"))
+        [vector] = get_embeddings(
+            [query], on_usage=make_postgres_sink(conn, run_id=run_id, run_label="mcp"), retry=False
+        )
     except Exception:  # any failure means "no embedding", never a failed search
         logger.exception("query embedding failed; falling back to keyword search")
         return None

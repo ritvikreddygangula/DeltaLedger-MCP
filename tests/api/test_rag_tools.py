@@ -37,7 +37,7 @@ class _StubEmbed:
         self._vector = vector if vector is not None else one_hot(0)
         self._raises = raises
 
-    def __call__(self, texts, on_usage=None):
+    def __call__(self, texts, on_usage=None, retry=True):
         self.calls += 1
         if self._raises:
             raise self._raises
@@ -148,3 +148,32 @@ async def test_verify_tool_and_rest_endpoint_agree(corpus):
 
     assert tool["verified"] is True
     assert rest == tool
+
+
+@pytest.mark.anyio
+async def test_search_tool_does_not_wait_out_rate_limits(corpus, monkeypatch):
+    # A live request must fall back to keyword search at once, not sit in a
+    # minutes-long rate-limit backoff: the server embeds with a single try.
+    import httpx
+    import openai
+
+    from src.llm import client as llm_client
+
+    request = httpx.Request("POST", "https://openrouter.ai/api/v1/embeddings")
+    calls = []
+
+    def create(**kwargs):
+        calls.append(1)
+        raise openai.APIStatusError("rate limited", response=httpx.Response(429, request=request), body=None)
+
+    fake = type("C", (), {"embeddings": type("E", (), {"create": staticmethod(create)})()})()
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    monkeypatch.setattr(llm_client, "get_client", lambda: fake)
+    import src.embeddings.client as emb
+
+    monkeypatch.setattr(emb, "get_client", lambda: fake)
+
+    out = await _search(query="tariffs")
+
+    assert out["mode"] == "keyword"
+    assert len(calls) == 1
