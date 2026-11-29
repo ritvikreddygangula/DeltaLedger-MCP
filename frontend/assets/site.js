@@ -164,7 +164,7 @@
   }
 
   // ---------- footer wordmark: § struck as it arrives ----------
-  const word = $(".word .sec");
+  const word = $(".word .mark .s");
   if (word && motion) {
     ST.create({ trigger: ".foot", start: "top 90%", end: "top 40%", scrub: 0.6, onUpdate: (st) => word.style.setProperty("--w", st.progress.toFixed(3)) });
     word.style.setProperty("--w", 0);
